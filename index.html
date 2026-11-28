@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Post Studio</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #ffffff; --text: #0f1b2d; --muted: #5b6878; --line: #dde3ea;
+    --brand: #0B2545; --accent: #13C4A3; --accent-ink: #063c33; --danger: #c0392b; --warn-bg: #fff7e0;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b1320; --card: #131d2d; --text: #e8eef6; --muted: #94a3b8; --line: #243247;
+      --warn-bg: #2b2410;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--brand); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; letter-spacing: .2px; }
+  header h1 span { color: var(--accent); }
+  header button { background: transparent; color: #cfe; border: 1px solid #ffffff40; padding: 6px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  nav { display: flex; gap: 6px; margin-bottom: 16px; background: var(--card); padding: 6px; border-radius: var(--radius); border: 1px solid var(--line); }
+  nav button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 10px 4px; border-radius: 10px; font-weight: 600; font-size: 15px; cursor: pointer; }
+  nav button.on { background: var(--brand); color: #fff; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
+  label:first-child { margin-top: 0; }
+  .hint { color: var(--muted); font-size: 13px; font-weight: 400; }
+  input[type=text], input[type=password], textarea {
+    width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--bg); color: var(--text); font: inherit; }
+  textarea { min-height: 130px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .seg { display: flex; gap: 8px; }
+  .seg button { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  .seg button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, var(--bg)); }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 20px; text-align: center; color: var(--muted); cursor: pointer; }
+  .drop.over { border-color: var(--accent); color: var(--text); }
+  .files { list-style: none; padding: 0; margin: 10px 0 0; }
+  .files li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; margin-top: 6px; font-size: 14px; }
+  .files li img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
+  .files li .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14px; }
+  .check input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accent); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .btn { padding: 12px 16px; border-radius: 10px; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); flex: 1; }
+  .btn.secondary { background: var(--brand); color: #fff; flex: 1; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); padding: 8px 12px; font-weight: 600; font-size: 14px; }
+  .btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--line); padding: 6px 10px; font-size: 13px; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .x { background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; line-height: 1; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--brand); color: #fff; padding: 12px 18px; border-radius: 10px; box-shadow: 0 6px 24px #0004; max-width: calc(100% - 32px); z-index: 10; }
+  .toast.err { background: var(--danger); }
+  .item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); }
+  .item:first-child { border-top: 0; padding-top: 0; }
+  .item .body { flex: 1; min-width: 0; }
+  .item .title { font-weight: 700; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); }
+  .pill.ok { background: color-mix(in srgb, var(--accent) 20%, var(--card)); border-color: transparent; }
+  .draft img { width: 100%; border-radius: 10px; display: block; background: var(--bg); aspect-ratio: 4/5; object-fit: cover; }
+  .draft pre { white-space: pre-wrap; font: inherit; font-size: 14px; background: var(--bg); padding: 12px; border-radius: 10px; margin: 12px 0 0; max-height: 220px; overflow: auto; }
+  .empty { color: var(--muted); text-align: center; padding: 18px 0; }
+  .warn { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 12px; }
+  .runs { font-size: 13px; color: var(--muted); }
+  .hidden { display: none !important; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Post <span>Studio</span></h1>
+  <button id="signout" class="hidden">Sign out</button>
+</header>
+
+<main>
+  <!-- ---------- Setup ---------- -->
+  <section id="setup" class="card hidden">
+    <h2>Connect to your bot</h2>
+    <label>GitHub repository <span class="hint">owner/name, e.g. jsmith/ig-post-bot</span></label>
+    <input id="repoIn" type="text" placeholder="your-github-name/ig-post-bot" autocomplete="off">
+    <label>Access token <span class="hint">fine-grained token for that one repo</span></label>
+    <input id="tokenIn" type="password" placeholder="github_pat_..." autocomplete="off">
+    <div class="warn">The token is stored only in this browser. Don't sign in on a shared computer. The README walks through creating the token.</div>
+    <div class="row"><button class="btn primary" id="connect">Connect</button></div>
+  </section>
+
+  <!-- ---------- App ---------- -->
+  <div id="app" class="hidden">
+    <nav>
+      <button data-tab="new" class="on">New post</button>
+      <button data-tab="queue">Queue</button>
+      <button data-tab="drafts">Drafts</button>
+    </nav>
+
+    <section id="tab-new" class="card">
+      <label>Post type</label>
+      <div class="seg" id="type">
+        <button data-v="topic" class="on">Topic / program</button>
+        <button data-v="shoutout">Client shoutout</button>
+      </div>
+
+      <label for="topic" id="topicLabel">Topic</label>
+      <input id="topic" type="text" placeholder="e.g. DSCR loans for 5-8 unit properties">
+
+      <label for="notes">Details for the post <span class="hint">key points, guidelines, angle, who to tag</span></label>
+      <textarea id="notes" placeholder="e.g. DSCR down to 0.75, no tax returns, LLC vesting allowed. Focus on investors scaling their portfolio."></textarea>
+
+      <label>Attachments <span class="hint">guideline PDFs, flyers, reference images</span></label>
+      <div class="drop" id="drop" tabindex="0">Tap to choose files or drop them here<br><span class="hint">PDF, JPG, PNG · large photos are resized automatically</span></div>
+      <input id="fileIn" type="file" multiple accept=".pdf,image/*" class="hidden">
+      <ul class="files" id="fileList"></ul>
+
+      <div class="check" id="researchRow">
+        <input type="checkbox" id="research">
+        <label for="research" style="margin:0;font-weight:400">Also research public info on this topic to add context <span class="hint">(your details always come first)</span></label>
+      </div>
+
+      <div class="row">
+        <button class="btn secondary" id="queueBtn">Add to queue</button>
+        <button class="btn primary" id="nowBtn">Create draft now</button>
+      </div>
+      <p class="meta" style="margin:12px 0 0">If the queue is empty, the daily run researches a topic on its own. UWM and other lender names are always removed.</p>
+    </section>
+
+    <section id="tab-queue" class="card hidden">
+      <div style="display:flex;align-items:center;margin-bottom:12px"><h2 style="flex:1;margin:0">Waiting to be posted</h2><button class="btn ghost" id="refreshQ">Refresh</button></div>
+      <div id="queueList"></div>
+    </section>
+
+    <section id="tab-drafts" class="hidden">
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0">Drafts</h2>
+          <button class="btn ghost" id="genBtn">Generate next</button>
+          <button class="btn ghost" id="refreshD">Refresh</button></div>
+        <div class="runs" id="runs" style="margin-top:10px"></div>
+      </div>
+      <div id="draftList"></div>
+    </section>
+  </div>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const WORKFLOW = "daily-post.yml";
+const API = "https://api.github.com";
+const $ = (s) => document.querySelector(s);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+let REPO = store.get("ps_repo"), TOKEN = store.get("ps_token"), BRANCH = null;
+let postType = "topic", files = [];
+
+// ---------- helpers ----------
+function toast(msg, err = false) {
+  const t = $("#toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : "");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hidden"), err ? 7000 : 3500);
+}
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag); Object.assign(e, props);
+  kids.flat().forEach(k => k != null && e.append(k)); return e;
+}
+async function gh(path, opts = {}) {
+  const r = await fetch(API + path, {
+    ...opts,
+    headers: { Authorization: `Bearer ${TOKEN}`, Accept: opts.accept || "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+  });
+  if (!r.ok) {
+    let m = ""; try { m = (await r.json()).message; } catch {}
+    const e = new Error(`${r.status}: ${m || r.statusText}`); e.status = r.status; throw e;
+  }
+  if (opts.raw) return r;
+  return r.status === 204 ? null : r.json();
+}
+const repo = (p) => `/repos/${REPO}${p}`;
+const rawFile = (path) => gh(repo(`/contents/${encodeURI(path)}?ref=${BRANCH}`), { accept: "application/vnd.github.raw+json", raw: true });
+const b64 = (buf) => { let s = "", a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); };
+const slug = (s) => (s || "post").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "post";
+const safeName = (n) => n.replace(/[^\w.\-]+/g, "_").slice(-80);
+
+// One atomic commit: changes = [{path, base64}] or [{path, delete:true}]
+async function commit(changes, message) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const ref = await gh(repo(`/git/ref/heads/${BRANCH}`));
+    const head = await gh(repo(`/git/commits/${ref.object.sha}`));
+    const tree = [];
+    for (const c of changes) {
+      if (c.delete) { tree.push({ path: c.path, mode: "100644", type: "blob", sha: null }); continue; }
+      const blob = await gh(repo("/git/blobs"), { method: "POST", body: JSON.stringify({ content: c.base64, encoding: "base64" }) });
+      tree.push({ path: c.path, mode: "100644", type: "blob", sha: blob.sha });
+    }
+    const t = await gh(repo("/git/trees"), { method: "POST", body: JSON.stringify({ base_tree: head.tree.sha, tree }) });
+    const cm = await gh(repo("/git/commits"), { method: "POST", body: JSON.stringify({ message, tree: t.sha, parents: [head.sha] }) });
+    try { await gh(repo(`/git/refs/heads/${BRANCH}`), { method: "PATCH", body: JSON.stringify({ sha: cm.sha }) }); return; }
+    catch (e) { if (e.status !== 422) throw e; } // branch moved (bot pushed); retry on top
+  }
+  throw new Error("Couldn't save, please try again.");
+}
+const dispatch = (inputs) => gh(repo(`/actions/workflows/${WORKFLOW}/dispatches`), { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs }) });
+
+// ---------- setup ----------
+async function connect() {
+  try {
+    const info = await gh(repo(""));
+    BRANCH = info.default_branch;
+    $("#setup").classList.add("hidden"); $("#app").classList.remove("hidden"); $("#signout").classList.remove("hidden");
+    if (!info.private) toast("Heads up: this repo is public, so anyone can see your queue. Make it private in GitHub settings.", true);
+  } catch (e) {
+    showSetup(); toast(e.status === 404 || e.status === 401 ? "Couldn't access that repo. Check the name and token." : e.message, true);
+  }
+}
+function showSetup() { $("#setup").classList.remove("hidden"); $("#app").classList.add("hidden"); $("#repoIn").value = REPO || ""; }
+$("#connect").onclick = () => {
+  REPO = $("#repoIn").value.trim().replace(/^https?:\/\/github.com\//, "").replace(/\/$/, "");
+  TOKEN = $("#tokenIn").value.trim();
+  if (!REPO.includes("/") || !TOKEN) return toast("Enter owner/name and a token.", true);
+  store.set("ps_repo", REPO); store.set("ps_token", TOKEN); connect();
+};
+$("#signout").onclick = () => { store.del("ps_token"); TOKEN = null; $("#signout").classList.add("hidden"); $("#tokenIn").value = ""; showSetup(); };
+
+// ---------- tabs ----------
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  ["new", "queue", "drafts"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  if (b.dataset.tab === "queue") loadQueue();
+  if (b.dataset.tab === "drafts") loadDrafts();
+});
+
+// ---------- new post ----------
+document.querySelectorAll("#type button").forEach(b => b.onclick = () => {
+  postType = b.dataset.v;
+  document.querySelectorAll("#type button").forEach(x => x.classList.toggle("on", x === b));
+  const s = postType === "shoutout";
+  $("#topicLabel").textContent = s ? "Who / what milestone" : "Topic";
+  $("#topic").placeholder = s ? "e.g. Shoutout to Summit Home Loans: CTC in 6 days" : "e.g. DSCR loans for 5-8 unit properties";
+  $("#notes").placeholder = s ? "e.g. Purchase, clear to close 6 days from submission. Tag @summithomeloans. Keep it celebratory. (No borrower names or loan amounts.)" : "e.g. DSCR down to 0.75, no tax returns, LLC vesting allowed. Focus on investors scaling their portfolio.";
+  $("#researchRow").classList.toggle("hidden", s);
+});
+
+async function prepareFile(f) {
+  if (!f.type.startsWith("image/") || (f.size < 3.5e6 && /jpe?g|png|webp/.test(f.type))) return { name: safeName(f.name), buf: await f.arrayBuffer(), type: f.type };
+  // Resize big or unusual images (e.g. iPhone HEIC) to a JPEG the bot can read
+  const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(f); });
+  const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+  const c = el("canvas", { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.88));
+  return { name: safeName(f.name.replace(/\.\w+$/, "") + ".jpg"), buf: await blob.arrayBuffer(), type: "image/jpeg" };
+}
+async function addFiles(list) {
+  for (const f of list) {
+    if (!(f.type === "application/pdf" || f.type.startsWith("image/"))) { toast(`${f.name}: only PDFs and images`, true); continue; }
+    if (f.size > 30e6) { toast(`${f.name} is over 30 MB`, true); continue; }
+    try { const p = await prepareFile(f); p.preview = p.type.startsWith("image/") ? URL.createObjectURL(new Blob([p.buf], { type: p.type })) : null; files.push(p); }
+    catch { toast(`Couldn't read ${f.name}. Try a JPG or PNG.`, true); }
+  }
+  renderFiles();
+}
+function renderFiles() {
+  const ul = $("#fileList"); ul.replaceChildren();
+  files.forEach((f, i) => ul.append(el("li", {},
+    f.preview ? el("img", { src: f.preview, alt: "" }) : el("span", { textContent: "📄" }),
+    el("span", { className: "name", textContent: f.name }),
+    el("span", { className: "meta", textContent: (f.buf.byteLength / 1e6).toFixed(1) + " MB" }),
+    el("button", { className: "x", textContent: "×", title: "Remove", onclick: () => { files.splice(i, 1); renderFiles(); } }))));
+}
+const drop = $("#drop");
+drop.onclick = () => $("#fileIn").click();
+drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") $("#fileIn").click(); };
+$("#fileIn").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => addFiles([...e.dataTransfer.files]));
+
+async function submit(now) {
+  const topic = $("#topic").value.trim(), notes = $("#notes").value.trim();
+  if (!topic && !notes && !files.length) return toast("Add a topic, some details, or an attachment.", true);
+  const btns = [$("#queueBtn"), $("#nowBtn")]; btns.forEach(b => b.disabled = true);
+  try {
+    const d = new Date(), ts = d.toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+    const dir = `inbox/${now ? "0000-" : ""}${ts}-${slug(topic || notes)}`; // "0000-" puts "now" requests first
+    const req = { type: postType, topic, notes, research: postType === "topic" && $("#research").checked,
+                  created: d.toISOString(), files: files.map(f => f.name) };
+    const changes = files.map(f => ({ path: `${dir}/${f.name}`, base64: b64(f.buf) }));
+    changes.push({ path: `${dir}/request.json`, base64: btoa(unescape(encodeURIComponent(JSON.stringify(req, null, 2)))) });
+    await commit(changes, `Post request: ${topic || "untitled"}`);
+    if (now) { await dispatch({ action: "generate" }); toast("Sent. Your draft will show in Drafts in about 2 minutes."); }
+    else toast("Added to the queue.");
+    $("#topic").value = ""; $("#notes").value = ""; $("#research").checked = false; files = []; renderFiles();
+  } catch (e) { toast("Couldn't send: " + e.message, true); }
+  btns.forEach(b => b.disabled = false);
+}
+$("#queueBtn").onclick = () => submit(false);
+$("#nowBtn").onclick = () => submit(true);
+
+// ---------- queue ----------
+async function listDir(path) { try { return await gh(repo(`/contents/${path}?ref=${BRANCH}`)); } catch (e) { if (e.status === 404) return []; throw e; } }
+async function loadQueue() {
+  const box = $("#queueList"); box.replaceChildren(el("div", { className: "empty", textContent: "Loading…" }));
+  try {
+    const items = (await listDir("inbox")).filter(x => x.name !== "used" && x.name.toLowerCase() !== "readme.md").sort((a, b) => a.name.localeCompare(b.name));
+    box.replaceChildren();
+    if (!items.length) return box.append(el("div", { className: "empty", textContent: "Queue is empty. The daily post will research a topic on its own." }));
+    for (const [i, it] of items.entries()) {
+      let title = it.name, sub = "", kind = "file";
+      if (it.type === "dir") {
+        try { const r = await (await rawFile(`${it.path}/request.json`)).json();
+              title = r.topic || r.notes.slice(0, 60) || "Untitled"; kind = r.type === "shoutout" ? "Shoutout" : "Topic";
+              sub = `${r.files.length} attachment${r.files.length === 1 ? "" : "s"}${r.research ? " · + research" : ""} · ${new Date(r.created).toLocaleString()}`; }
+        catch { sub = "(still uploading)"; }
+      }
+      box.append(el("div", { className: "item" },
+        el("div", { className: "body" },
+          el("div", { className: "title", textContent: title }),
+          el("div", { className: "meta" }, el("span", { className: "pill", textContent: i === 0 ? "Next up" : `#${i + 1}` }), " ", kind, sub ? " · " + sub : "")),
+        el("button", { className: "btn danger", textContent: "Remove", onclick: () => removeItem(it) })));
+    }
+  } catch (e) { box.replaceChildren(el("div", { className: "empty", textContent: "Couldn't load: " + e.message })); }
+}
+async function removeItem(it) {
+  if (!confirm("Remove this from the queue?")) return;
+  try {
+    const paths = it.type === "dir" ? (await listDir(it.path)).map(f => f.path) : [it.path];
+    await commit(paths.map(p => ({ path: p, delete: true })), "Remove post request");
+    toast("Removed."); loadQueue();
+  } catch (e) { toast("Couldn't remove: " + e.message, true); }
+}
+$("#refreshQ").onclick = loadQueue;
+
+// ---------- drafts ----------
+async function loadRuns() {
+  try {
+    const r = await gh(repo(`/actions/workflows/${WORKFLOW}/runs?per_page=3`));
+    const active = r.workflow_runs.filter(x => x.status !== "completed");
+    const last = r.workflow_runs[0];
+    $("#runs").textContent = active.length ? "⏳ Bot is working… this page refreshes automatically."
+      : last ? `Last run: ${last.conclusion === "success" ? "✓ succeeded" : "✗ " + last.conclusion} · ${new Date(last.updated_at).toLocaleString()}` : "";
+    return active.length > 0;
+  } catch { return false; }
+}
+async function loadDrafts() {
+  const box = $("#draftList"); box.replaceChildren(el("div", { className: "card empty", textContent: "Loading…" }));
+  const busy = await loadRuns();
+  clearTimeout(loadDrafts.t); if (busy && !$("#tab-drafts").classList.contains("hidden")) loadDrafts.t = setTimeout(loadDrafts, 20000);
+  try {
+    const dirs = (await listDir("drafts")).filter(d => d.type === "dir").sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true })).slice(0, 8);
+    box.replaceChildren();
+    if (!dirs.length) return box.append(el("div", { className: "card empty", textContent: "No drafts yet." }));
+    for (const d of dirs) {
+      const card = el("div", { className: "card draft" }); box.append(card);
+      try {
+        const post = await (await rawFile(`${d.path}/post.json`)).json();
+        const img = el("img", { alt: post.headline });
+        rawFile(`${d.path}/image.jpg`).then(r => r.blob()).then(b => img.src = URL.createObjectURL(b)).catch(() => {});
+        const actions = el("div", { className: "row" });
+        if (!post.published) actions.append(el("button", { className: "btn primary", textContent: "Publish to Instagram", onclick: (e) => publish(d.name, e.target) }));
+        card.append(
+          el("div", { className: "meta", style: "margin-bottom:10px;display:flex;gap:8px;align-items:center" },
+            el("span", { className: "pill" + (post.published ? " ok" : ""), textContent: post.published ? "Published" : "Draft" }),
+            `${d.name} · ${post.source === "public research" ? "researched: " + (post.topic || "") : "from your request"}`),
+          img, el("pre", { textContent: post.full_caption }), actions);
+      } catch { card.append(el("div", { className: "meta", textContent: d.name + ": couldn't load" })); }
+    }
+  } catch (e) { box.replaceChildren(el("div", { className: "card empty", textContent: "Couldn't load: " + e.message })); }
+}
+async function publish(id, btn) {
+  if (!confirm("Post this to Instagram now?")) return;
+  btn.disabled = true;
+  try { await dispatch({ action: "publish", draft: id }); toast("Publishing. It'll be live in about a minute."); setTimeout(loadDrafts, 4000); }
+  catch (e) { toast("Couldn't start publish: " + e.message, true); btn.disabled = false; }
+}
+$("#genBtn").onclick = async () => {
+  try { await dispatch({ action: "generate" }); toast("Generating the next post (queue first, else research)…"); setTimeout(loadDrafts, 4000); }
+  catch (e) { toast(e.message, true); }
+};
+$("#refreshD").onclick = loadDrafts;
+
+// ---------- start ----------
+if (REPO && TOKEN) connect(); else showSetup();
+</script>
+</body>
+</html>
