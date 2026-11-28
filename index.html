@@ -70,6 +70,10 @@
   .empty { color: var(--muted); text-align: center; padding: 18px 0; }
   .warn { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 12px; }
   .runs { font-size: 13px; color: var(--muted); }
+  .fb { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .fb textarea { min-height: 90px; }
+  .fb .seg button { font-size: 14px; padding: 8px; }
+  .working { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 12px; }
   .hidden { display: none !important; }
   h2 { font-size: 16px; margin: 0 0 12px; }
 </style>
@@ -98,6 +102,7 @@
       <button data-tab="new" class="on">New post</button>
       <button data-tab="queue">Queue</button>
       <button data-tab="drafts">Drafts</button>
+      <button data-tab="style">Style</button>
     </nav>
 
     <section id="tab-new" class="card">
@@ -144,6 +149,12 @@
       </div>
       <div id="draftList"></div>
     </section>
+    <section id="tab-style" class="card hidden">
+      <h2>Style notes for every post</h2>
+      <p class="meta" style="margin-top:0">Standing instructions the bot follows on every new post and design, e.g. "Prefer light backgrounds", "Never use red", "Keep captions under 120 words", "More emojis". Ticking "Remember this" on draft feedback also adds a note here.</p>
+      <textarea id="styleNotes" placeholder="- Prefer bold, high-contrast designs&#10;- Navy and gold look great; avoid neon&#10;- Keep captions short and punchy"></textarea>
+      <div class="row"><button class="btn primary" id="saveStyle">Save style notes</button></div>
+    </section>
   </div>
 </main>
 
@@ -172,6 +183,7 @@ function el(tag, props = {}, ...kids) {
 }
 async function gh(path, opts = {}) {
   const r = await fetch(API + path, {
+    cache: "no-store",
     ...opts,
     headers: { Authorization: `Bearer ${TOKEN}`, Accept: opts.accept || "application/vnd.github+json",
                "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
@@ -232,7 +244,8 @@ $("#signout").onclick = () => { store.del("ps_token"); TOKEN = null; $("#signout
 // ---------- tabs ----------
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
-  ["new", "queue", "drafts"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  ["new", "queue", "drafts", "style"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  if (b.dataset.tab === "style") loadStyle();
   if (b.dataset.tab === "queue") loadQueue();
   if (b.dataset.tab === "drafts") loadDrafts();
 });
@@ -365,15 +378,72 @@ async function loadDrafts() {
         rawFile(`${d.path}/image.jpg`).then(r => r.blob()).then(b => img.src = URL.createObjectURL(b)).catch(() => {});
         const actions = el("div", { className: "row" });
         if (!post.published) actions.append(el("button", { className: "btn primary", textContent: "Publish to Instagram", onclick: (e) => publish(d.name, e.target) }));
-        card.append(
-          el("div", { className: "meta", style: "margin-bottom:10px;display:flex;gap:8px;align-items:center" },
+        let undone = false;
+        try { undone = (await (await rawFile(`${d.path}/feedback.json`)).json()).some(f => !f.done); } catch {}
+        const pending = undone && busy, failed = undone && !busy;
+        card.append(...[
+          el("div", { className: "meta", style: "margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
             el("span", { className: "pill" + (post.published ? " ok" : ""), textContent: post.published ? "Published" : "Draft" }),
-            `${d.name} · ${post.source === "public research" ? "researched: " + (post.topic || "") : "from your request"}`),
-          img, el("pre", { textContent: post.full_caption }), actions);
+            `${d.name} · ${post.source === "public research" ? "researched: " + (post.topic || "") : "from your request"}`
+            + (post.revisions ? ` · revised ${post.revisions}×` : "")),
+          img,
+          post.design ? el("div", { className: "meta", style: "margin-top:6px", textContent: "Design: " + post.design }) : null,
+          el("pre", { textContent: post.full_caption }),
+          pending ? el("div", { className: "working", textContent: "⏳ Applying your feedback… the new version appears here in about 2–3 minutes." }) : null,
+          failed ? el("div", { className: "working", textContent: "⚠️ The last regenerate didn't finish. Try again, or rephrase your feedback." }) : null,
+          actions,
+          !post.published && !pending ? feedbackPanel(d.name) : null].filter(Boolean));
       } catch { card.append(el("div", { className: "meta", textContent: d.name + ": couldn't load" })); }
     }
   } catch (e) { box.replaceChildren(el("div", { className: "card empty", textContent: "Couldn't load: " + e.message })); }
 }
+function feedbackPanel(id) {
+  let scope = "design";
+  const ta = el("textarea", { placeholder: "Tell the bot what to change, e.g. \"Try a white background with gold accents and a bigger headline\" or \"Make it a numbered checklist\"" });
+  const seg = el("div", { className: "seg" },
+    el("button", { textContent: "Redo design", className: "on" }),
+    el("button", { textContent: "Rewrite text + design" }));
+  [...seg.children].forEach((b, i) => b.onclick = () => { scope = i ? "text" : "design"; [...seg.children].forEach(x => x.classList.toggle("on", x === b)); });
+  const remember = el("input", { type: "checkbox" });
+  const go = el("button", { className: "btn secondary", textContent: "Regenerate" });
+  go.onclick = () => sendFeedback(id, ta.value.trim(), scope, remember.checked, go);
+  return el("div", { className: "fb" },
+    el("label", { textContent: "Feedback for the bot", style: "margin-top:0" }), seg,
+    el("div", { style: "height:8px" }), ta,
+    el("label", { className: "check", style: "font-weight:400" }, remember, el("span", { textContent: "Remember this for all future posts (adds it to Style notes)" })),
+    el("div", { className: "row", style: "margin-top:10px" }, go));
+}
+async function readText(path) { try { return await (await rawFile(path)).text(); } catch (e) { if (e.status === 404) return ""; throw e; } }
+const enc = (t) => btoa(unescape(encodeURIComponent(t)));
+async function sendFeedback(id, text, scope, remember, btn) {
+  if (!text) return toast("Type what you'd like changed first.", true);
+  btn.disabled = true;
+  try {
+    const path = `drafts/${id}/feedback.json`;
+    let list = []; try { list = JSON.parse(await readText(path) || "[]"); } catch {}
+    list.push({ text, scope, at: new Date().toISOString() });
+    const changes = [{ path, base64: enc(JSON.stringify(list, null, 2)) }];
+    if (remember) {
+      const notes = await readText("style_notes.md");
+      changes.push({ path: "style_notes.md", base64: enc((notes.trim() ? notes.trimEnd() + "\n" : "") + "- " + text + "\n") });
+    }
+    await commit(changes, `Feedback on ${id}`);
+    await dispatch({ action: "revise", draft: id });
+    toast("Got it. Regenerating, check back in about 2–3 minutes.");
+    setTimeout(loadDrafts, 3000);
+  } catch (e) { toast("Couldn't send feedback: " + e.message, true); btn.disabled = false; }
+}
+async function loadStyle() {
+  $("#styleNotes").value = "Loading…";
+  try { $("#styleNotes").value = await readText("style_notes.md"); } catch (e) { $("#styleNotes").value = ""; toast(e.message, true); }
+}
+$("#saveStyle").onclick = async (e) => {
+  e.target.disabled = true;
+  try { await commit([{ path: "style_notes.md", base64: enc($("#styleNotes").value.trim() + "\n") }], "Update style notes"); toast("Style notes saved. They apply to every new post and redesign."); }
+  catch (err) { toast("Couldn't save: " + err.message, true); }
+  e.target.disabled = false;
+};
+
 async function publish(id, btn) {
   if (!confirm("Post this to Instagram now?")) return;
   btn.disabled = true;
