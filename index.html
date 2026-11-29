@@ -182,9 +182,12 @@
   </div>
 </main>
 
+<div id="updateBar" class="hidden" style="position:fixed;top:0;left:0;right:0;z-index:20;background:var(--accent);color:var(--accent-ink);text-align:center;padding:12px 16px;font-weight:700;cursor:pointer">Update available, tap to refresh</div>
 <div id="toast" class="toast hidden"></div>
+<p class="meta" style="text-align:center;margin:8px 0 24px">Post Studio · version <span id="ver"></span></p>
 
 <script>
+const VERSION = "2026-11-29.2"; // bump on every change so open copies know to refresh
 const WORKFLOW = "daily-post.yml";
 const API = "https://api.github.com";
 const $ = (s) => document.querySelector(s);
@@ -559,6 +562,21 @@ $("#genBtn").onclick = async () => {
   catch (e) { toast(e.message, true); }
 };
 $("#refreshD").onclick = loadDrafts;
+
+// ---------- self-update: refresh the cached page when a newer version is published ----------
+$("#ver").textContent = VERSION;
+async function checkForUpdate() {
+  try {
+    const html = await (await fetch(location.href.split("#")[0], { cache: "reload" })).text(); // also refreshes the browser's copy
+    const live = (html.match(/const VERSION = "([^"]+)"/) || [])[1];
+    if (live && live !== VERSION) $("#updateBar").classList.remove("hidden");
+  } catch {}
+}
+$("#updateBar").onclick = () => location.reload();
+if (location.protocol.startsWith("http")) {
+  checkForUpdate();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
+}
 
 // ---------- start ----------
 if (REPO && TOKEN) connect(); else showSetup();
