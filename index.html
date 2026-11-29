@@ -36,6 +36,9 @@
     width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px;
     background: var(--bg); color: var(--text); font: inherit; }
   textarea { min-height: 130px; resize: vertical; }
+  .sel { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; }
+  .btn.ok { background: transparent; border: 1px solid var(--accent); color: var(--text); flex: 1; }
+  .thumb { width: 56px; height: 70px; object-fit: cover; border-radius: 6px; background: var(--bg); }
   input:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
   .seg { display: flex; gap: 8px; }
   .seg button { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
@@ -102,7 +105,7 @@
       <button data-tab="new" class="on">New post</button>
       <button data-tab="queue">Queue</button>
       <button data-tab="drafts">Drafts</button>
-      <button data-tab="style">Style</button>
+      <button data-tab="style">Settings</button>
     </nav>
 
     <section id="tab-new" class="card">
@@ -136,24 +139,45 @@
     </section>
 
     <section id="tab-queue" class="card hidden">
-      <div style="display:flex;align-items:center;margin-bottom:12px"><h2 style="flex:1;margin:0">Waiting to be posted</h2><button class="btn ghost" id="refreshQ">Refresh</button></div>
+      <div style="display:flex;align-items:center;margin-bottom:4px"><h2 style="flex:1;margin:0">Approved posts</h2><button class="btn ghost" id="refreshQ">Refresh</button></div>
+      <p class="meta" id="queueWhen" style="margin:0 0 12px">One goes out each day at your posting time, in this order.</p>
+      <div id="approvedList"></div>
+      <h2 style="margin-top:24px">Post ideas waiting to be written</h2>
+      <p class="meta" style="margin:0 0 12px">Your requests from New post. The bot turns the next one into a draft each day; with none, it researches a topic.</p>
       <div id="queueList"></div>
     </section>
 
     <section id="tab-drafts" class="hidden">
       <div class="card">
         <div style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0">Drafts</h2>
-          <button class="btn ghost" id="genBtn">Generate next</button>
+          <button class="btn ghost" id="genBtn">New draft</button>
           <button class="btn ghost" id="refreshD">Refresh</button></div>
         <div class="runs" id="runs" style="margin-top:10px"></div>
       </div>
       <div id="draftList"></div>
     </section>
-    <section id="tab-style" class="card hidden">
+    <section id="tab-style" class="hidden">
+     <div class="card">
+      <h2>Posting schedule</h2>
+      <label for="postHour">Post time</label>
+      <select id="postHour" class="sel"></select>
+      <label for="tz">Time zone</label>
+      <select id="tz" class="sel">
+        <option value="America/New_York">Eastern</option><option value="America/Chicago">Central</option>
+        <option value="America/Denver">Mountain</option><option value="America/Phoenix">Arizona</option>
+        <option value="America/Los_Angeles">Pacific</option><option value="America/Anchorage">Alaska</option>
+        <option value="Pacific/Honolulu">Hawaii</option>
+      </select>
+      <label class="check" style="font-weight:400"><input type="checkbox" id="autoPub"><span><b>Auto-post when nothing is approved.</b> If the queue is empty at post time, post the bot's newest draft without asking. Off = it waits for you.</span></label>
+      <p class="meta">At post time each day the bot posts your next approved post, then writes a new draft for you to review. It usually posts within the first 30 minutes of the hour; GitHub occasionally runs late.</p>
+      <div class="row"><button class="btn primary" id="saveSettings">Save schedule</button></div>
+     </div>
+     <div class="card">
       <h2>Style notes for every post</h2>
       <p class="meta" style="margin-top:0">Standing instructions the bot follows on every new post and design, e.g. "Prefer light backgrounds", "Never use red", "Keep captions under 120 words", "More emojis". Ticking "Remember this" on draft feedback also adds a note here.</p>
       <textarea id="styleNotes" placeholder="- Prefer bold, high-contrast designs&#10;- Navy and gold look great; avoid neon&#10;- Keep captions short and punchy"></textarea>
       <div class="row"><button class="btn primary" id="saveStyle">Save style notes</button></div>
+     </div>
     </section>
   </div>
 </main>
@@ -245,7 +269,7 @@ $("#signout").onclick = () => { store.del("ps_token"); TOKEN = null; $("#signout
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
   ["new", "queue", "drafts", "style"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
-  if (b.dataset.tab === "style") loadStyle();
+  if (b.dataset.tab === "style") { loadStyle(); loadSettings(); }
   if (b.dataset.tab === "queue") loadQueue();
   if (b.dataset.tab === "drafts") loadDrafts();
 });
@@ -317,14 +341,71 @@ async function submit(now) {
 $("#queueBtn").onclick = () => submit(false);
 $("#nowBtn").onclick = () => submit(true);
 
+// ---------- settings + approved queue ----------
+const TZ_NAMES = { "America/New_York": "ET", "America/Chicago": "CT", "America/Denver": "MT", "America/Phoenix": "AZ", "America/Los_Angeles": "PT", "America/Anchorage": "AKT", "Pacific/Honolulu": "HT" };
+const fmtHour = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
+let SETTINGS = { post_hour: 9, timezone: "America/New_York", auto_publish: false };
+const postTimeText = () => `${fmtHour(SETTINGS.post_hour)} ${TZ_NAMES[SETTINGS.timezone] || ""}`.trim();
+async function readSettings() { try { const t = await readText("settings.json"); if (t) SETTINGS = { ...SETTINGS, ...JSON.parse(t) }; } catch {} return SETTINGS; }
+async function readQueue() { try { return JSON.parse((await readText("queue.json")) || "{}").approved || []; } catch { return []; } }
+const queueChange = (ids) => ({ path: "queue.json", base64: enc(JSON.stringify({ approved: ids }, null, 2) + "\n") });
+async function setQueued(id, on, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const q = (await readQueue()).filter(x => x !== id);
+    if (on) q.push(id);
+    await commit([queueChange(q)], on ? `Approve ${id} for posting` : `Unapprove ${id}`);
+    toast(on ? `Added to the posting queue (#${q.length}). It goes out at ${postTimeText()}.` : "Removed from the posting queue.");
+    loadDrafts(); if (!$("#tab-queue").classList.contains("hidden")) loadQueue();
+  } catch (e) { toast("Couldn't update the queue: " + e.message, true); if (btn) btn.disabled = false; }
+}
+async function listAll(path) {
+  const out = [];
+  for (const it of await listDir(path)) { if (it.type === "dir") out.push(...await listAll(it.path)); else out.push(it.path); }
+  return out;
+}
+async function deleteDraft(id, published) {
+  if (!confirm(published ? "Remove this post from your list? It stays on Instagram." : "Delete this draft? This can't be undone.")) return;
+  try {
+    const paths = await listAll(`drafts/${id}`);
+    const q = await readQueue(), changes = paths.map(p => ({ path: p, delete: true }));
+    if (q.includes(id)) changes.push(queueChange(q.filter(x => x !== id)));
+    await commit(changes, `Delete draft ${id}`);
+    toast("Deleted."); loadDrafts();
+  } catch (e) { toast("Couldn't delete: " + e.message, true); }
+}
+
 // ---------- queue ----------
 async function listDir(path) { try { return await gh(repo(`/contents/${path}?ref=${BRANCH}`)); } catch (e) { if (e.status === 404) return []; throw e; } }
+async function loadApproved() {
+  const box = $("#approvedList"); box.replaceChildren(el("div", { className: "empty", textContent: "Loading…" }));
+  await readSettings();
+  $("#queueWhen").textContent = `One goes out each day at ${postTimeText()}, in this order. Approve drafts from the Drafts tab.`;
+  const ids = await readQueue(), rows = [];
+  for (const id of ids) {
+    try { const post = await (await rawFile(`drafts/${id}/post.json`)).json(); if (!post.published) rows.push({ id, post }); } catch {}
+  }
+  box.replaceChildren();
+  if (!rows.length) return box.append(el("div", { className: "empty", textContent: SETTINGS.auto_publish
+    ? "Nothing approved. At post time the bot will post its newest draft automatically."
+    : "Nothing approved yet. Tap \u201cAdd to posting queue\u201d on a draft." }));
+  rows.forEach(({ id, post }, i) => {
+    const img = el("img", { className: "thumb", alt: "" });
+    rawFile(`drafts/${id}/image.jpg`).then(r => r.blob()).then(b => img.src = URL.createObjectURL(b)).catch(() => {});
+    box.append(el("div", { className: "item" }, img,
+      el("div", { className: "body" },
+        el("div", { className: "title", textContent: post.headline || id }),
+        el("div", { className: "meta" }, el("span", { className: "pill ok", textContent: i === 0 ? "Next" : `#${i + 1}` }), ` posts ${i === 0 ? "at the next " + postTimeText() : "in " + (i + 1) + " days"}`)),
+      el("button", { className: "btn danger", textContent: "Unqueue", onclick: (e) => setQueued(id, false, e.target) })));
+  });
+}
 async function loadQueue() {
+  loadApproved();
   const box = $("#queueList"); box.replaceChildren(el("div", { className: "empty", textContent: "Loading…" }));
   try {
     const items = (await listDir("inbox")).filter(x => x.name !== "used" && x.name.toLowerCase() !== "readme.md").sort((a, b) => a.name.localeCompare(b.name));
     box.replaceChildren();
-    if (!items.length) return box.append(el("div", { className: "empty", textContent: "Queue is empty. The daily post will research a topic on its own." }));
+    if (!items.length) return box.append(el("div", { className: "empty", textContent: "No requests waiting. The bot will research a topic for tomorrow's draft." }));
     for (const [i, it] of items.entries()) {
       let title = it.name, sub = "", kind = "file";
       if (it.type === "dir") {
@@ -366,6 +447,7 @@ async function loadDrafts() {
   const box = $("#draftList"); box.replaceChildren(el("div", { className: "card empty", textContent: "Loading…" }));
   const busy = await loadRuns();
   clearTimeout(loadDrafts.t); if (busy && !$("#tab-drafts").classList.contains("hidden")) loadDrafts.t = setTimeout(loadDrafts, 20000);
+  const queue = await readQueue(); await readSettings();
   try {
     const dirs = (await listDir("drafts")).filter(d => d.type === "dir").sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true })).slice(0, 8);
     box.replaceChildren();
@@ -376,14 +458,20 @@ async function loadDrafts() {
         const post = await (await rawFile(`${d.path}/post.json`)).json();
         const img = el("img", { alt: post.headline });
         rawFile(`${d.path}/image.jpg`).then(r => r.blob()).then(b => img.src = URL.createObjectURL(b)).catch(() => {});
-        const actions = el("div", { className: "row" });
-        if (!post.published) actions.append(el("button", { className: "btn primary", textContent: "Publish to Instagram", onclick: (e) => publish(d.name, e.target) }));
+        const actions = el("div", { className: "row" }), qpos = queue.indexOf(d.name);
+        if (!post.published) actions.append(
+          el("button", { className: "btn primary", textContent: "Publish now", onclick: (e) => publish(d.name, e.target) }),
+          qpos >= 0
+            ? el("button", { className: "btn ok", textContent: "Remove from queue", onclick: (e) => setQueued(d.name, false, e.target) })
+            : el("button", { className: "btn secondary", textContent: "Add to posting queue", onclick: (e) => setQueued(d.name, true, e.target) }));
+        const del = el("div", { style: "text-align:right;margin-top:10px" },
+          el("button", { className: "btn danger", textContent: post.published ? "Remove from list" : "Delete draft", onclick: () => deleteDraft(d.name, post.published) }));
         let undone = false;
         try { undone = (await (await rawFile(`${d.path}/feedback.json`)).json()).some(f => !f.done); } catch {}
         const pending = undone && busy, failed = undone && !busy;
         card.append(...[
           el("div", { className: "meta", style: "margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
-            el("span", { className: "pill" + (post.published ? " ok" : ""), textContent: post.published ? "Published" : "Draft" }),
+            el("span", { className: "pill" + (post.published || qpos >= 0 ? " ok" : ""), textContent: post.published ? "Published" : qpos >= 0 ? `Queued #${qpos + 1} · ${postTimeText()}` : "Draft" }),
             `${d.name} · ${post.source === "public research" ? "researched: " + (post.topic || "") : "from your request"}`
             + (post.revisions ? ` · revised ${post.revisions}×` : "")),
           img,
@@ -392,7 +480,8 @@ async function loadDrafts() {
           pending ? el("div", { className: "working", textContent: "⏳ Applying your feedback… the new version appears here in about 2–3 minutes." }) : null,
           failed ? el("div", { className: "working", textContent: "⚠️ The last regenerate didn't finish. Try again, or rephrase your feedback." }) : null,
           actions,
-          !post.published && !pending ? feedbackPanel(d.name) : null].filter(Boolean));
+          !post.published && !pending ? feedbackPanel(d.name) : null,
+          del].filter(Boolean));
       } catch { card.append(el("div", { className: "meta", textContent: d.name + ": couldn't load" })); }
     }
   } catch (e) { box.replaceChildren(el("div", { className: "card empty", textContent: "Couldn't load: " + e.message })); }
@@ -433,6 +522,21 @@ async function sendFeedback(id, text, scope, remember, btn) {
     setTimeout(loadDrafts, 3000);
   } catch (e) { toast("Couldn't send feedback: " + e.message, true); btn.disabled = false; }
 }
+async function loadSettings() {
+  const sel = $("#postHour");
+  if (!sel.options.length) for (let h = 0; h < 24; h++) sel.append(el("option", { value: h, textContent: fmtHour(h) }));
+  await readSettings();
+  sel.value = SETTINGS.post_hour; $("#tz").value = SETTINGS.timezone; $("#autoPub").checked = !!SETTINGS.auto_publish;
+}
+$("#saveSettings").onclick = async (e) => {
+  e.target.disabled = true;
+  try {
+    SETTINGS = { post_hour: Number($("#postHour").value), timezone: $("#tz").value, auto_publish: $("#autoPub").checked };
+    await commit([{ path: "settings.json", base64: enc(JSON.stringify(SETTINGS, null, 2) + "\n") }], "Update posting schedule");
+    toast(`Saved. Posts go out daily at ${postTimeText()}${SETTINGS.auto_publish ? ", auto-posting when nothing is approved" : ""}.`);
+  } catch (err) { toast("Couldn't save: " + err.message, true); }
+  e.target.disabled = false;
+};
 async function loadStyle() {
   $("#styleNotes").value = "Loading…";
   try { $("#styleNotes").value = await readText("style_notes.md"); } catch (e) { $("#styleNotes").value = ""; toast(e.message, true); }
