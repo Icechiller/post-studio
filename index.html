@@ -109,6 +109,45 @@
     </nav>
 
     <section id="tab-new" class="card">
+      <div class="seg" id="mode">
+        <button data-v="free" class="on">I'll write it (free)</button>
+        <button data-v="ai">Have Claude write it</button>
+      </div>
+
+      <div id="freeForm">
+        <label>Post type</label>
+        <div class="seg" id="ftype">
+          <button data-v="topic" class="on">Topic / program</button>
+          <button data-v="shoutout">Client shoutout</button>
+        </div>
+        <label for="fTag">Label <span class="hint">small text at the top, e.g. DSCR LOANS or CLIENT WIN</span></label>
+        <input id="fTag" type="text" maxlength="28" placeholder="DSCR LOANS">
+        <label for="fHead">Headline *</label>
+        <input id="fHead" type="text" maxlength="110" placeholder="Investors qualify on the property, not the paystub">
+        <label for="fSub">Subheadline <span class="hint">optional, one line</span></label>
+        <input id="fSub" type="text" maxlength="140" placeholder="DSCR loans let rental cash flow do the talking.">
+        <label for="fPoints">Key points <span class="hint">one per line, up to 4</span></label>
+        <textarea id="fPoints" style="min-height:110px" placeholder="Qualify on the property's rental income&#10;No personal tax returns required&#10;LLC vesting is often allowed"></textarea>
+        <label for="fCap">Caption *</label>
+        <textarea id="fCap" placeholder="The text under the post on Instagram. Your disclaimer and standard hashtags are added automatically."></textarea>
+        <label for="fTags">Extra hashtags <span class="hint">optional</span></label>
+        <input id="fTags" type="text" placeholder="#DSCR #RealEstateInvesting">
+        <div style="display:flex;gap:10px">
+          <div style="flex:1"><label for="fLayout">Design</label><select id="fLayout" class="sel">
+            <option value="">Surprise me</option><option>editorial</option><option>bold block</option><option>checklist</option>
+            <option>minimal</option><option>side bar</option><option>celebration</option></select></div>
+          <div style="flex:1"><label for="fPal">Colors</label><select id="fPal" class="sel">
+            <option value="">Surprise me</option><option>cream &amp; forest</option><option>navy &amp; gold</option><option>white &amp; emerald</option>
+            <option>charcoal &amp; coral</option><option>sand &amp; terracotta</option><option>black &amp; electric</option>
+            <option>plum &amp; mint</option><option>slate &amp; olive</option></select></div>
+        </div>
+        <label class="check" style="font-weight:400"><input type="checkbox" id="fApprove"><span>Add it to the posting queue when it's ready</span></label>
+        <div class="row"><button class="btn primary" id="freeBtn">Create draft (free)</button></div>
+        <p class="meta" style="margin:12px 0 0">Your draft appears in Drafts in about 1–2 minutes. Not happy with the look? Tap "Shuffle design" there, also free.</p>
+      </div>
+
+      <div id="aiForm" class="hidden">
+      <p class="meta" style="margin:16px 0 0">Claude writes these up in your weekly session (or each day, if AI drafts are on in Settings).</p>
       <label>Post type</label>
       <div class="seg" id="type">
         <button data-v="topic" class="on">Topic / program</button>
@@ -135,7 +174,8 @@
         <button class="btn secondary" id="queueBtn">Add to queue</button>
         <button class="btn primary" id="nowBtn">Create draft now</button>
       </div>
-      <p class="meta" style="margin:12px 0 0">If the queue is empty, the daily run researches a topic on its own. UWM and other lender names are always removed.</p>
+      <p class="meta" style="margin:12px 0 0">"Create draft now" uses Claude API credits. UWM and other lender names are always removed.</p>
+      </div>
     </section>
 
     <section id="tab-queue" class="card hidden">
@@ -168,6 +208,7 @@
         <option value="America/Los_Angeles">Pacific</option><option value="America/Anchorage">Alaska</option>
         <option value="Pacific/Honolulu">Hawaii</option>
       </select>
+      <label class="check" style="font-weight:400"><input type="checkbox" id="aiDrafts"><span><b>Write a new AI draft each day.</b> Uses Claude API credits. Off = posts come from you and your weekly Claude session.</span></label>
       <label class="check" style="font-weight:400"><input type="checkbox" id="autoPub"><span><b>Auto-post when nothing is approved.</b> If the queue is empty at post time, post the bot's newest draft without asking. Off = it waits for you.</span></label>
       <p class="meta">At post time each day the bot posts your next approved post, then writes a new draft for you to review. It usually posts within the first 30 minutes of the hour; GitHub occasionally runs late.</p>
       <div class="row"><button class="btn primary" id="saveSettings">Save schedule</button></div>
@@ -187,7 +228,7 @@
 <p class="meta" style="text-align:center;margin:8px 0 24px">Post Studio · version <span id="ver"></span></p>
 
 <script>
-const VERSION = "2026-11-29.2"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-02.1"; // bump on every change so open copies know to refresh
 const WORKFLOW = "daily-post.yml";
 const API = "https://api.github.com";
 const $ = (s) => document.querySelector(s);
@@ -254,6 +295,7 @@ async function connect() {
     const info = await gh(repo(""));
     BRANCH = info.default_branch;
     $("#setup").classList.add("hidden"); $("#app").classList.remove("hidden"); $("#signout").classList.remove("hidden");
+    loadNever(); readSettings();
     if (!info.private) toast("Heads up: this repo is public, so anyone can see your queue. Make it private in GitHub settings.", true);
   } catch (e) {
     showSetup(); toast(e.status === 404 || e.status === 401 ? "Couldn't access that repo. Check the name and token." : e.message, true);
@@ -323,6 +365,54 @@ $("#fileIn").onchange = (e) => { addFiles([...e.target.files]); e.target.value =
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => addFiles([...e.dataTransfer.files]));
 
+// ---------- write it yourself (free) ----------
+let fType = "topic", NEVER = [];
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b));
+  $("#freeForm").classList.toggle("hidden", b.dataset.v !== "free");
+  $("#aiForm").classList.toggle("hidden", b.dataset.v !== "ai");
+});
+document.querySelectorAll("#ftype button").forEach(b => b.onclick = () => {
+  fType = b.dataset.v;
+  document.querySelectorAll("#ftype button").forEach(x => x.classList.toggle("on", x === b));
+  if (fType === "shoutout" && !$("#fTag").value) $("#fTag").value = "CLIENT WIN";
+  if (fType === "shoutout") $("#fLayout").value = "celebration";
+});
+async function loadNever() { try { NEVER = JSON.parse(await readText("config.json")).never_mention || []; } catch {} }
+function bannedIn(text) {
+  const t = text.toLowerCase(), sq = t.replace(/[^a-z0-9]/g, "");
+  return NEVER.filter(n => t.includes(n.toLowerCase()) || sq.includes(n.toLowerCase().replace(/[^a-z0-9]/g, "")));
+}
+$("#freeBtn").onclick = async (e) => {
+  const head = $("#fHead").value.trim(), cap = $("#fCap").value.trim();
+  if (!head || !cap) return toast("Add a headline and a caption.", true);
+  const bullets = $("#fPoints").value.split("\n").map(x => x.trim()).filter(Boolean);
+  if (bullets.length > 4) return toast("Up to 4 key points, please.", true);
+  const hashtags = $("#fTags").value.split(/[\s,]+/).filter(Boolean).map(h => h.startsWith("#") ? h : "#" + h);
+  const all = [$("#fTag").value, head, $("#fSub").value, ...bullets, cap, ...hashtags].join(" ");
+  const hits = bannedIn(all);
+  if (hits.length) return toast(`Please remove: ${hits.join(", ")}. It can't appear in your posts.`, true);
+  e.target.disabled = true;
+  try {
+    const d = new Date(), ts = d.toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+    const dir = `inbox/${ts}-${slug(head)}`;
+    const req = { type: "manual", post_type: fType, tag: $("#fTag").value.trim(), headline: head,
+                  subheadline: $("#fSub").value.trim(), bullets, caption: cap, hashtags,
+                  layout: $("#fLayout").value, palette: $("#fPal").value, approve: $("#fApprove").checked, created: d.toISOString() };
+    await commit([{ path: `${dir}/request.json`, base64: enc(JSON.stringify(req, null, 2)) }], `Write-it-yourself post: ${head}`);
+    await dispatch({ action: "manual", draft: dir.split("/")[1] });
+    toast("Designing it now. It'll be in Drafts in about 1–2 minutes.");
+    ["#fTag", "#fHead", "#fSub", "#fPoints", "#fCap", "#fTags"].forEach(id => $(id).value = "");
+    $("#fApprove").checked = false;
+  } catch (err) { toast("Couldn't send: " + err.message, true); }
+  e.target.disabled = false;
+};
+async function restyle(id, btn) {
+  btn.disabled = true;
+  try { await dispatch({ action: "restyle", draft: id }); toast("Shuffling the design. The new look appears here in about a minute."); setTimeout(loadDrafts, 4000); }
+  catch (e) { toast("Couldn't start: " + e.message, true); btn.disabled = false; }
+}
+
 async function submit(now) {
   const topic = $("#topic").value.trim(), notes = $("#notes").value.trim();
   if (!topic && !notes && !files.length) return toast("Add a topic, some details, or an attachment.", true);
@@ -347,7 +437,7 @@ $("#nowBtn").onclick = () => submit(true);
 // ---------- settings + approved queue ----------
 const TZ_NAMES = { "America/New_York": "ET", "America/Chicago": "CT", "America/Denver": "MT", "America/Phoenix": "AZ", "America/Los_Angeles": "PT", "America/Anchorage": "AKT", "Pacific/Honolulu": "HT" };
 const fmtHour = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
-let SETTINGS = { post_hour: 9, timezone: "America/New_York", auto_publish: false };
+let SETTINGS = { post_hour: 9, timezone: "America/New_York", auto_publish: false, ai_drafts: true };
 const postTimeText = () => `${fmtHour(SETTINGS.post_hour)} ${TZ_NAMES[SETTINGS.timezone] || ""}`.trim();
 async function readSettings() { try { const t = await readText("settings.json"); if (t) SETTINGS = { ...SETTINGS, ...JSON.parse(t) }; } catch {} return SETTINGS; }
 async function readQueue() { try { return JSON.parse((await readText("queue.json")) || "{}").approved || []; } catch { return []; } }
@@ -451,6 +541,7 @@ async function loadDrafts() {
   const busy = await loadRuns();
   clearTimeout(loadDrafts.t); if (busy && !$("#tab-drafts").classList.contains("hidden")) loadDrafts.t = setTimeout(loadDrafts, 20000);
   const queue = await readQueue(); await readSettings();
+  $("#genBtn").classList.toggle("hidden", SETTINGS.ai_drafts === false);
   try {
     const dirs = (await listDir("drafts")).filter(d => d.type === "dir").sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true })).slice(0, 8);
     box.replaceChildren();
@@ -467,7 +558,8 @@ async function loadDrafts() {
           qpos >= 0
             ? el("button", { className: "btn ok", textContent: "Remove from queue", onclick: (e) => setQueued(d.name, false, e.target) })
             : el("button", { className: "btn secondary", textContent: "Add to posting queue", onclick: (e) => setQueued(d.name, true, e.target) }));
-        const del = el("div", { style: "text-align:right;margin-top:10px" },
+        const del = el("div", { style: "display:flex;justify-content:space-between;gap:10px;margin-top:10px" },
+          post.published ? el("span") : el("button", { className: "btn ghost", textContent: "Shuffle design (free)", onclick: (e) => restyle(d.name, e.target) }),
           el("button", { className: "btn danger", textContent: post.published ? "Remove from list" : "Delete draft", onclick: () => deleteDraft(d.name, post.published) }));
         let undone = false;
         try { undone = (await (await rawFile(`${d.path}/feedback.json`)).json()).some(f => !f.done); } catch {}
@@ -483,7 +575,7 @@ async function loadDrafts() {
           pending ? el("div", { className: "working", textContent: "⏳ Applying your feedback… the new version appears here in about 2–3 minutes." }) : null,
           failed ? el("div", { className: "working", textContent: "⚠️ The last regenerate didn't finish. Try again, or rephrase your feedback." }) : null,
           actions,
-          !post.published && !pending ? feedbackPanel(d.name) : null,
+          !post.published && !pending && SETTINGS.ai_drafts !== false ? feedbackPanel(d.name) : null,
           del].filter(Boolean));
       } catch { card.append(el("div", { className: "meta", textContent: d.name + ": couldn't load" })); }
     }
@@ -530,11 +622,12 @@ async function loadSettings() {
   if (!sel.options.length) for (let h = 0; h < 24; h++) sel.append(el("option", { value: h, textContent: fmtHour(h) }));
   await readSettings();
   sel.value = SETTINGS.post_hour; $("#tz").value = SETTINGS.timezone; $("#autoPub").checked = !!SETTINGS.auto_publish;
+  $("#aiDrafts").checked = SETTINGS.ai_drafts !== false;
 }
 $("#saveSettings").onclick = async (e) => {
   e.target.disabled = true;
   try {
-    SETTINGS = { post_hour: Number($("#postHour").value), timezone: $("#tz").value, auto_publish: $("#autoPub").checked };
+    SETTINGS = { post_hour: Number($("#postHour").value), timezone: $("#tz").value, auto_publish: $("#autoPub").checked, ai_drafts: $("#aiDrafts").checked };
     await commit([{ path: "settings.json", base64: enc(JSON.stringify(SETTINGS, null, 2) + "\n") }], "Update posting schedule");
     toast(`Saved. Posts go out daily at ${postTimeText()}${SETTINGS.auto_publish ? ", auto-posting when nothing is approved" : ""}.`);
   } catch (err) { toast("Couldn't save: " + err.message, true); }
