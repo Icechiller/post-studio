@@ -133,6 +133,9 @@
 
   .procard { background: linear-gradient(135deg, var(--pro-soft), var(--card)); border: 1px solid color-mix(in srgb, var(--pro) 30%, var(--line)); }
   .procard ul { margin: 10px 0 0; padding-left: 20px; font-size: 14px; }
+  svg.nest { width: 20px; height: 20px; vertical-align: -5px; flex: none; }
+  svg.nest.lg { width: 44px; height: 44px; }
+  svg.nest.xl { width: 64px; height: 64px; }
   .lock { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 12px; background: var(--pro-soft); font-size: 14px; margin-top: 12px; cursor: pointer; }
 
   .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--brand); color: #fff; padding: 12px 18px; border-radius: 12px; box-shadow: 0 8px 30px #0005; max-width: calc(100% - 32px); z-index: 20; font-size: 14px; }
@@ -204,6 +207,14 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="nestIcon" viewBox="0 0 64 64">
+  <defs><linearGradient id="nestG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b7bff"/><stop offset="1" stop-color="#5b3fd9"/></linearGradient></defs>
+  <rect width="64" height="64" rx="18" fill="url(#nestG)"/>
+  <path d="M20 33 L32 22 L44 33 V43 H20 Z" fill="#fff"/><rect x="29" y="35" width="6" height="8" rx="1.5" fill="#7a5af8"/>
+  <path d="M11 41 C 17 55, 47 55, 53 41" fill="none" stroke="#ffd9a8" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M15 45 C 24 51, 40 51, 49 45" fill="none" stroke="#f3b778" stroke-width="3" stroke-linecap="round"/>
+  <path d="M49 10 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#fff"/>
+</symbol></svg>
 <div id="updateBar" class="hidden">Update available. Tap to refresh.</div>
 <header>
   <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#13C4A3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></div>
@@ -249,14 +260,14 @@
 
     <section>
       <div class="probox">
-        <div class="center"><span class="eyebrow" style="background:#ffffff22;color:#fff">Pro · coming soon</span>
-          <h2 class="big" style="margin-top:12px;color:#fff">Hands-free content, every single day</h2>
-          <p class="sub">Pro adds an AI marketing assistant that does the writing for you.</p></div>
+        <div class="center"><svg class="nest xl" aria-hidden="true"><use href="#nestIcon"/></svg><br><span class="eyebrow" style="background:#ffffff22;color:#fff;margin-top:12px">Pro · coming soon</span>
+          <h2 class="big" style="margin-top:12px;color:#fff">Meet Nest, your AI marketing assistant</h2>
+          <p class="sub">Nest writes, designs and posts for you, every single day. It's like having a marketing coordinator who never takes a day off.</p></div>
         <div class="grid3">
           <div class="feat"><div class="ic">📰</div><b>Writes from industry news</b><p>Researches public news and data from sources like FHFA, Fannie Mae and FHA, and turns it into posts.</p></div>
           <div class="feat"><div class="ic">⚡</div><b>New posts automatically</b><p>A fresh, on-brand draft every day, written and designed for you.</p></div>
           <div class="feat"><div class="ic">⏰</div><b>Fully hands-off posting</b><p>Posts daily on your schedule without any input from you, unless you tell it otherwise.</p></div>
-          <div class="feat"><div class="ic">✏️</div><b>Edit by describing it</b><p>“Make it shorter” or “use a white background”. Pro redoes the post for you.</p></div>
+          <div class="feat"><div class="ic">✏️</div><b>Just ask Nest</b><p>“Make it shorter” or “use a white background”. Nest redoes the post for you.</p></div>
           <div class="feat"><div class="ic">📎</div><b>Works from your files</b><p>Drop in a flyer or guideline PDF and get a post that explains it.</p></div>
           <div class="feat"><div class="ic">✨</div><b>One-of-a-kind designs</b><p>Custom layouts made for each post, not just templates.</p></div>
         </div>
@@ -264,12 +275,12 @@
     </section>
 
     <section>
-      <div class="center"><h2 class="big">Simple pricing</h2><p class="sub">Start free. Upgrade when you want Pro to do the writing.</p></div>
+      <div class="center"><h2 class="big">Simple pricing</h2><p class="sub">Start free. Upgrade when you want Nest to do the writing.</p></div>
       <div class="plans">
         <div class="plan"><b>Free</b><div class="price">$0</div><div class="muted small">Forever</div>
           <ul><li>Unlimited posts you write</li><li>Automatic daily posting</li><li>Illustrated & photo designs</li><li>Scheduling & approvals on your phone</li><li>Brand guardrails & disclaimers</li></ul>
           <div class="row"><button class="btn primary getStarted">Get started free</button></div></div>
-        <div class="plan hi"><b>Pro</b> <span class="pill pro">Coming soon</span><div class="price" id="lpProPrice">Soon</div><div class="muted small">Everything in Free, plus:</div>
+        <div class="plan hi"><b>Pro with Nest</b> <svg class="nest" aria-hidden="true"><use href="#nestIcon"/></svg> <span class="pill pro">Coming soon</span><div class="price" id="lpProPrice">Soon</div><div class="muted small">Everything in Free, plus your AI assistant:</div>
           <ul><li>Posts written from industry news & data</li><li>A new post every day, automatically</li><li>Fully hands-off daily posting</li><li>Edit any post by describing the change</li><li>Custom one-of-a-kind designs</li></ul>
           <div class="row"><button class="btn pro waitlist">Join the waitlist</button></div></div>
       </div>
@@ -280,7 +291,8 @@
       <details><summary>Is the free plan really free?</summary><p>Yes. Writing your own posts, the designs, scheduling and automatic posting are all free, with no trial period.</p></details>
       <details><summary>Which social networks does it post to?</summary><p>Instagram (Business or Creator accounts) today. More networks are on the roadmap.</p></details>
       <details><summary>Will it keep my posts compliant?</summary><p>Post Studio includes optional tools that help, like automatic disclaimers, licensing details and blocked words. But you're always responsible for what you approve, so review every post and follow your state's rules and your company's policies. See the <button class="linkbtn openTerms">Terms & disclaimer</button>.</p></details>
-      <details><summary>Do I have to approve every post?</summary><p>On the free plan, you approve each post you write. With Pro you can let it post on its own, or keep approving. Your choice.</p></details>
+      <details><summary>What is Nest?</summary><p>Nest is the AI marketing assistant in Post Studio Pro. It follows industry news, writes posts in your voice, designs them and schedules them for you.</p></details>
+      <details><summary>Do I have to approve every post?</summary><p>On the free plan, you approve each post you write. With Pro you can let Nest post on its own, or keep approving. Your choice.</p></details>
       <details><summary>Can I cancel Pro anytime?</summary><p>Yes. You'll keep everything in the free plan.</p></details>
     </section>
 
@@ -323,7 +335,7 @@
     <div class="card" id="guide" style="margin-top:14px">
       <h2>How it works</h2>
       <ol class="steps">
-        <li id="g1"><div><b>Create a post</b><span class="muted small">Write it yourself for free, or let Claude write it (Pro).</span></div></li>
+        <li id="g1"><div><b>Create a post</b><span class="muted small">Write it yourself for free, or let Nest, your AI assistant, write it (Pro).</span></div></li>
         <li id="g2"><div><b>Approve it</b><span class="muted small">In Drafts, tap “Approve” to add it to your schedule.</span></div></li>
         <li id="g3"><div><b>It posts automatically</b><span class="muted small">One approved post goes out each day at <span class="ptime">9 AM</span>.</span></div></li>
       </ol>
@@ -337,7 +349,7 @@
     <p class="page-sub">Make a post. It shows up in Drafts for you to approve.</p>
     <div class="seg" id="mode" style="margin-bottom:14px">
       <button data-v="free" class="on">Write it myself</button>
-      <button data-v="ai">Claude writes it <span class="pill pro" style="padding:1px 7px;margin-left:4px">PRO</span></button>
+      <button data-v="ai"><svg class="nest" aria-hidden="true"><use href="#nestIcon"/></svg> Nest writes it <span class="pill pro" style="padding:1px 7px;margin-left:4px">PRO</span></button>
     </div>
 
     <div id="freeForm" class="card">
@@ -378,9 +390,9 @@
     </div>
 
     <div id="aiLocked" class="card procard hidden">
-      <span class="pill pro">PRO</span>
-      <h2 style="margin-top:10px">Let Claude do the work</h2>
-      <p class="muted small" style="margin:4px 0 0">Give Claude a topic, notes or a guideline PDF. It researches, writes and designs a polished post for you.</p>
+      <div style="display:flex;gap:12px;align-items:center"><svg class="nest lg" aria-hidden="true"><use href="#nestIcon"/></svg><div><span class="pill pro">PRO</span>
+      <h2 style="margin:4px 0 0">Meet Nest, your AI assistant</h2></div></div>
+      <p class="muted small" style="margin:10px 0 0">Give Nest a topic, notes or a guideline PDF. It researches, writes and designs a polished post for you.</p>
       <ul>
         <li>Research from official sources (FHFA, Fannie Mae, FHA…)</li>
         <li>Custom, one-of-a-kind designs</li>
@@ -428,7 +440,7 @@
     <p class="page-sub">One approved post goes out each day at <b class="ptime">9 AM</b>, in this order. <a href="#" data-go="settings" style="color:inherit">Change time</a></p>
     <div class="card" id="approvedList"></div>
     <div id="reqWrap" class="hidden">
-      <div class="sec-head"><h3>Waiting for Claude</h3></div>
+      <div class="sec-head"><h3>Waiting for Nest</h3></div>
       <div class="card" id="queueList"></div>
     </div>
   </section>
@@ -448,7 +460,7 @@
           <option value="Pacific/Honolulu">Hawaii</option></select></div>
       </div>
       <label class="check"><input type="checkbox" id="autoPub"><span><b>Auto-post when nothing is approved</b><br><span class="hint">Posts the newest draft if your schedule is empty.</span></span></label>
-      <label class="check" id="aiDraftsRow"><input type="checkbox" id="aiDrafts"><span><b>A fresh Claude draft every day</b> <span class="pill pro">PRO</span><br><span class="hint">Claude researches and writes a new post each morning.</span></span></label>
+      <label class="check" id="aiDraftsRow"><input type="checkbox" id="aiDrafts"><span><b>A fresh Nest draft every day</b> <span class="pill pro">PRO</span><br><span class="hint">Nest researches and writes a new post each morning.</span></span></label>
       <div class="row"><button class="btn dark" id="saveSettings">Save</button></div>
     </div>
     <div class="card" id="planCard"></div>
@@ -460,7 +472,7 @@
     </div>
     <details class="card quiet" id="compCard">
       <summary><span><b style="font-size:17px">Compliance helper</b> <span class="hint">optional</span></span></summary>
-      <p class="muted small" style="margin:10px 0 0">For licensed loan officers. Adds your licensing details to every post, and makes Claude-written posts (Pro) follow stricter advertising rules for the states you choose.</p>
+      <p class="muted small" style="margin:10px 0 0">For licensed loan officers. Adds your licensing details to every post, and makes Nest-written posts (Pro) follow stricter advertising rules for the states you choose.</p>
       <label class="check"><input type="checkbox" id="cOn"><span><b>Turn on compliance helper</b></span></label>
       <label class="f" for="cState">States you're licensed in</label>
       <select id="cState"><option value="">Add a state…</option></select>
@@ -529,7 +541,7 @@
 <div id="toast" class="toast hidden"></div>
 
 <script>
-const VERSION = "2026-12-03.3"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-03.4"; // bump on every change so open copies know to refresh
 const WORKFLOW = "daily-post.yml";
 const API = "https://api.github.com";
 const ACTIVE_DAYS = 14; // drafts older than this (or already posted) move to the Archive
@@ -829,9 +841,9 @@ async function submitAI(now) {
     const req = { type: aiType, topic, notes, research: aiType === "topic" && $("#research").checked, created: new Date().toISOString(), files: files.map(f => f.name) };
     const changes = files.map(f => ({ path: `${dir}/${f.name}`, base64: b64(f.buf) }));
     changes.push({ path: `${dir}/request.json`, base64: enc(JSON.stringify(req, null, 2)) });
-    await commit(changes, `Request for Claude: ${topic || "untitled"}`);
-    if (now) { await dispatch({ action: "generate" }); toast("Claude is on it. Your draft will be ready in a few minutes."); }
-    else toast("Saved. Claude will write it up.");
+    await commit(changes, `Request for Nest: ${topic || "untitled"}`);
+    if (now) { await dispatch({ action: "generate" }); toast("Nest is on it. Your draft will be ready in a few minutes."); }
+    else toast("Saved. Nest will write it up.");
     $("#topic").value = ""; $("#notes").value = ""; $("#research").checked = false; files = []; renderFiles();
   } catch (e) { toast("Couldn't send: " + e.message, true); }
   btns.forEach(b => b.disabled = false);
@@ -868,7 +880,7 @@ async function draftCard(name) {
   const img = el("img", { className: "img", alt: post.headline }); imgFor(name, img);
   let undone = false;
   try { undone = (await (await rawFile(`drafts/${name}/feedback.json`)).json()).some(f => !f.done); } catch {}
-  const by = post.source === "written by you" ? "by you" : post.source === "weekly batch" ? "weekly batch" : "by Claude";
+  const by = post.source === "written by you" ? "by you" : post.source === "weekly batch" ? "weekly batch" : "by Nest";
   const details = el("details", { className: "more" }, el("summary", { textContent: "Caption & options" }),
     el("pre", { textContent: post.full_caption }),
     el("div", { className: "row" },
@@ -876,7 +888,7 @@ async function draftCard(name) {
       el("button", { className: "btn soft", textContent: "Post now", onclick: (e) => publishNow(name, e.target) })),
     el("p", { className: "muted small", style: "margin:6px 2px 0", textContent: "New design is free: same text, a different look." }),
     isPro() ? feedbackPanel(name) : el("div", { className: "lock", onclick: upgrade }, el("span", { textContent: "🔒" }),
-      el("span", {}, el("b", { textContent: "Edit with Claude" }), " · describe a change and Claude redoes it ", el("span", { className: "pill pro", textContent: "PRO" }))),
+      el("span", {}, el("b", { textContent: "Ask Nest to edit" }), " · describe a change and Nest redoes it ", el("span", { className: "pill pro", textContent: "PRO" }))),
     el("div", { style: "text-align:right;margin-top:8px" }, el("button", { className: "btn danger", textContent: "Delete draft", onclick: () => deleteDraft(name) })));
   return el("div", { className: "dcard" }, img,
     el("div", { className: "body" },
@@ -948,9 +960,9 @@ function feedbackPanel(id) {
   const seg = el("div", { className: "seg" }, el("button", { textContent: "Redo design", className: "on" }), el("button", { textContent: "Text + design" }));
   [...seg.children].forEach((b, i) => b.onclick = () => { scope = i ? "text" : "design"; [...seg.children].forEach(x => x.classList.toggle("on", x === b)); });
   const remember = el("input", { type: "checkbox" });
-  const btn = el("button", { className: "btn pro", textContent: "Edit with Claude" });
+  const btn = el("button", { className: "btn pro", textContent: "Ask Nest" });
   btn.onclick = () => sendFeedback(id, ta.value.trim(), scope, remember.checked, btn);
-  return el("div", { style: "margin-top:14px" }, el("label", { className: "f", textContent: "Edit with Claude" }), seg, el("div", { style: "height:8px" }), ta,
+  return el("div", { style: "margin-top:14px" }, el("label", { className: "f", textContent: "Ask Nest to edit" }), seg, el("div", { style: "height:8px" }), ta,
     el("label", { className: "check" }, remember, el("span", { textContent: "Remember this for future posts" })), el("div", { className: "row" }, btn));
 }
 async function sendFeedback(id, text, scope, remember, btn) {
@@ -963,7 +975,7 @@ async function sendFeedback(id, text, scope, remember, btn) {
     const changes = [{ path, base64: enc(JSON.stringify(list, null, 2)) }];
     if (remember) { const n = await readText("style_notes.md"); changes.push({ path: "style_notes.md", base64: enc((n.trim() ? n.trimEnd() + "\n" : "") + "- " + text + "\n") }); }
     await commit(changes, `Feedback on ${id}`); await dispatch({ action: "revise", draft: id });
-    toast("Claude is updating it. Check back in about 2–3 minutes.");
+    toast("Nest is updating it. Check back in about 2–3 minutes.");
   } catch (e) { toast("Couldn't send: " + e.message, true); btn.disabled = false; }
 }
 
@@ -1015,8 +1027,8 @@ async function renderSettings() {
   const pc = $("#planCard"); pc.replaceChildren(); pc.className = "card" + (isPro() ? "" : " procard");
   pc.append(el("h2", {}, "Your plan: ", el("span", { className: "pill" + (isPro() ? " pro" : ""), textContent: isPro() ? "PRO" : "FREE" })),
     el("p", { className: "muted small", style: "margin:6px 0 0", textContent: isPro()
-      ? "Claude researches, writes and designs posts for you."
-      : "Free: write posts yourself with unlimited designs and automatic posting. Pro adds Claude: research, writing, custom designs and edits." }),
+      ? "Nest, your AI assistant, researches, writes and designs posts for you."
+      : "Free: write posts yourself with unlimited designs and automatic posting. Pro adds Nest, your AI assistant: research, writing, custom designs and edits." }),
     isPro() ? null : el("div", { className: "row" }, el("button", { className: "btn pro", textContent: "Upgrade to Pro", onclick: upgrade })));
   try { $("#styleNotes").value = await readText("style_notes.md"); } catch {}
   const c = SETTINGS.compliance || {};
