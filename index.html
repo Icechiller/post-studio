@@ -529,7 +529,7 @@
 <div id="toast" class="toast hidden"></div>
 
 <script>
-const VERSION = "2026-12-03.2"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-03.3"; // bump on every change so open copies know to refresh
 const WORKFLOW = "daily-post.yml";
 const API = "https://api.github.com";
 const ACTIVE_DAYS = 14; // drafts older than this (or already posted) move to the Archive
@@ -545,7 +545,7 @@ let SETTINGS = { post_hour: 9, timezone: "America/New_York", auto_publish: false
 let NEVER = [], QUEUE = [], DIRS = [];
 const POSTS = new Map(), IMGS = new Map();
 const isPro = () => SETTINGS.plan === "pro";
-const CONTACT_EMAIL = ""; // set to a business email to turn on "Get started" and "Join the waitlist" requests
+const CONTACT_EMAIL = ["icechilleryt8305", "gmail.com"].join("@"); // TEMPORARY personal email; replace with a business email before public launch (split to slow down spam scrapers)
 const TERMS_VERSION = "2026-12";
 const STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
 
