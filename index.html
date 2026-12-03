@@ -2,257 +2,370 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Post Studio">
+<meta name="theme-color" content="#0B2545">
 <title>Post Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f4f6f9; --card: #ffffff; --text: #0f1b2d; --muted: #5b6878; --line: #dde3ea;
-    --brand: #0B2545; --accent: #13C4A3; --accent-ink: #063c33; --danger: #c0392b; --warn-bg: #fff7e0;
-    --radius: 14px;
+    --bg: #f5f6f8; --card: #ffffff; --text: #101828; --muted: #667085; --faint: #98a2b3; --line: #e6e8ec;
+    --brand: #0B2545; --accent: #13C4A3; --accent-ink: #053b31; --accent-soft: #e3f8f3;
+    --danger: #d92d20; --warn-bg: #fff8e6; --pro: #7a5af8; --pro-soft: #f1edff;
+    --radius: 18px; --shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 16px rgba(16,24,40,.06);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #0b1320; --card: #131d2d; --text: #e8eef6; --muted: #94a3b8; --line: #243247;
-      --warn-bg: #2b2410;
+      --bg: #0b111b; --card: #141c28; --text: #eef2f7; --muted: #98a2b3; --faint: #667085; --line: #243041;
+      --accent-soft: #0f2f2a; --warn-bg: #2b2410; --pro-soft: #241d45; --shadow: none;
     }
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  header { background: var(--brand); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
-  header h1 { font-size: 18px; margin: 0; flex: 1; letter-spacing: .2px; }
-  header h1 span { color: var(--accent); }
-  header button { background: transparent; color: #cfe; border: 1px solid #ffffff40; padding: 6px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
-  main { max-width: 720px; margin: 0 auto; padding: 16px; }
-  nav { display: flex; gap: 6px; margin-bottom: 16px; background: var(--card); padding: 6px; border-radius: var(--radius); border: 1px solid var(--line); }
-  nav button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 10px 4px; border-radius: 10px; font-weight: 600; font-size: 15px; cursor: pointer; }
-  nav button.on { background: var(--brand); color: #fff; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
-  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
-  label:first-child { margin-top: 0; }
-  .hint { color: var(--muted); font-size: 13px; font-weight: 400; }
-  input[type=text], input[type=password], textarea {
-    width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px;
-    background: var(--bg); color: var(--text); font: inherit; }
-  textarea { min-height: 130px; resize: vertical; }
-  .sel { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; }
-  .btn.ok { background: transparent; border: 1px solid var(--accent); color: var(--text); flex: 1; }
-  .thumb { width: 56px; height: 70px; object-fit: cover; border-radius: 6px; background: var(--bg); }
-  input:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
-  .seg { display: flex; gap: 8px; }
-  .seg button { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
-  .seg button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, var(--bg)); }
-  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 20px; text-align: center; color: var(--muted); cursor: pointer; }
-  .drop.over { border-color: var(--accent); color: var(--text); }
-  .files { list-style: none; padding: 0; margin: 10px 0 0; }
-  .files li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; margin-top: 6px; font-size: 14px; }
-  .files li img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
-  .files li .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14px; }
-  .check input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accent); }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-  .btn { padding: 12px 16px; border-radius: 10px; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
-  .btn.primary { background: var(--accent); color: var(--accent-ink); flex: 1; }
-  .btn.secondary { background: var(--brand); color: #fff; flex: 1; }
-  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); padding: 8px 12px; font-weight: 600; font-size: 14px; }
-  .btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--line); padding: 6px 10px; font-size: 13px; }
-  .btn:disabled { opacity: .5; cursor: wait; }
-  .x { background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; line-height: 1; }
-  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--brand); color: #fff; padding: 12px 18px; border-radius: 10px; box-shadow: 0 6px 24px #0004; max-width: calc(100% - 32px); z-index: 10; }
-  .toast.err { background: var(--danger); }
-  .item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); }
-  .item:first-child { border-top: 0; padding-top: 0; }
-  .item .body { flex: 1; min-width: 0; }
-  .item .title { font-weight: 700; }
-  .meta { color: var(--muted); font-size: 13px; }
-  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); }
-  .pill.ok { background: color-mix(in srgb, var(--accent) 20%, var(--card)); border-color: transparent; }
-  .draft img { width: 100%; border-radius: 10px; display: block; background: var(--bg); aspect-ratio: 4/5; object-fit: cover; }
-  .draft pre { white-space: pre-wrap; font: inherit; font-size: 14px; background: var(--bg); padding: 12px; border-radius: 10px; margin: 12px 0 0; max-height: 220px; overflow: auto; }
-  .empty { color: var(--muted); text-align: center; padding: 18px 0; }
-  .warn { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 12px; }
-  .runs { font-size: 13px; color: var(--muted); }
-  .fb { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
-  .fb textarea { min-height: 90px; }
-  .fb .seg button { font-size: 14px; padding: 8px; }
-  .working { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 12px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input, textarea, select { font: inherit; color: inherit; }
   .hidden { display: none !important; }
-  h2 { font-size: 16px; margin: 0 0 12px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px);
+    padding: calc(12px + env(safe-area-inset-top)) 20px 10px; display: flex; align-items: center; gap: 10px; }
+  .logo { width: 30px; height: 30px; border-radius: 9px; background: var(--brand); display: grid; place-items: center; }
+  header h1 { font-size: 19px; margin: 0; flex: 1; font-weight: 800; letter-spacing: -.2px; }
+  .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .dot.busy { background: #f79009; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  main { max-width: 640px; margin: 0 auto; padding: 6px 16px calc(110px + env(safe-area-inset-bottom)); }
+  .page-title { font-size: 26px; font-weight: 800; margin: 8px 4px 4px; letter-spacing: -.4px; }
+  .page-sub { color: var(--muted); margin: 0 4px 18px; font-size: 15px; }
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); padding: 18px; margin-bottom: 14px; }
+  h2 { font-size: 17px; margin: 0 0 4px; font-weight: 700; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; margin: 22px 4px 10px; }
+  .sec-head h3 { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line);
+    display: flex; justify-content: space-around; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); }
+  nav.tabs button { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600;
+    color: var(--faint); padding: 4px 8px; cursor: pointer; min-width: 58px; position: relative; }
+  nav.tabs button svg { width: 24px; height: 24px; }
+  nav.tabs button.on { color: var(--brand); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) nav.tabs button.on { color: var(--accent); } }
+  nav.tabs .create svg { width: 44px; height: 44px; margin-top: -18px; }
+  .badge { position: absolute; top: 0; right: 10px; background: var(--danger); color: #fff; font-size: 10px; border-radius: 99px; min-width: 16px; height: 16px; display: grid; place-items: center; padding: 0 4px; }
+
+  label.f { display: block; font-weight: 600; font-size: 14px; margin: 16px 0 6px; }
+  label.f:first-child { margin-top: 0; }
+  .hint { color: var(--faint); font-weight: 400; font-size: 13px; }
+  input[type=text], input[type=password], textarea, select { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .seg { display: flex; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 4px; gap: 4px; }
+  .seg button { flex: 1; padding: 9px 6px; border-radius: 10px; border: 0; background: transparent; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .seg button.on { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+  .check { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; font-size: 14px; cursor: pointer; }
+  .check input { margin-top: 3px; width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  details.more { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  details.more summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--brand); list-style: none; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) details.more summary { color: var(--accent); } }
+  details.more summary::-webkit-details-marker { display: none; }
+  details.more summary::before { content: "+ "; }
+  details.more[open] summary::before { content: "– "; }
+
+  .btn { padding: 13px 16px; border-radius: 12px; border: 0; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); }
+  .btn.dark { background: var(--brand); color: #fff; }
+  .btn.soft { background: var(--bg); border: 1px solid var(--line); color: var(--text); }
+  .btn.ghost { background: transparent; color: var(--muted); padding: 8px 10px; font-weight: 600; font-size: 14px; }
+  .btn.danger { background: transparent; color: var(--danger); padding: 8px 10px; font-weight: 600; font-size: 14px; }
+  .btn.pro { background: var(--pro); color: #fff; }
+  .btn.block { width: 100%; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .row { display: flex; gap: 10px; margin-top: 16px; }
+  .row > .btn { flex: 1; }
+
+  .drop { border: 2px dashed var(--line); border-radius: 14px; padding: 18px; text-align: center; color: var(--muted); cursor: pointer; font-size: 14px; }
+  .photo-prev { position: relative; margin-top: 10px; }
+  .photo-prev img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; display: block; }
+  .photo-prev button { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.6); color: #fff; border: 0; border-radius: 99px; width: 32px; height: 32px; font-size: 18px; cursor: pointer; }
+  .files { list-style: none; padding: 0; margin: 8px 0 0; }
+  .files li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; margin-top: 6px; font-size: 14px; }
+  .files li .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .x { background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; }
+
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+  .pill.ok { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pill.ok { color: var(--accent); } }
+  .pill.pro { background: var(--pro-soft); color: var(--pro); border-color: transparent; }
+
+  .hero { background: var(--brand); color: #fff; border: 0; }
+  .hero .muted { color: #b9c6dd; }
+  .next { display: flex; gap: 14px; align-items: center; margin-top: 14px; }
+  .next img { width: 76px; height: 95px; object-fit: cover; border-radius: 10px; background: #ffffff22; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; text-align: center; box-shadow: var(--shadow); cursor: pointer; }
+  .stat b { display: block; font-size: 26px; font-weight: 800; }
+  .stat span { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .steps { counter-reset: s; margin: 10px 0 0; padding: 0; list-style: none; }
+  .steps li { counter-increment: s; display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+  .steps li:first-child { border-top: 0; }
+  .steps li::before { content: counter(s); flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font-weight: 800; display: grid; place-items: center; font-size: 14px; }
+  .steps li.done::before { content: "✓"; background: var(--accent); }
+  .steps b { display: block; font-size: 15px; }
+
+  .dcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 16px; }
+  .dcard .img { aspect-ratio: 4/5; background: var(--bg); display: block; width: 100%; object-fit: cover; }
+  .dcard .body { padding: 14px 16px 16px; }
+  .dcard .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .dcard .title { font-weight: 700; font-size: 16px; margin: 8px 0 0; }
+  .dcard pre { white-space: pre-wrap; font: inherit; font-size: 14px; background: var(--bg); padding: 12px; border-radius: 12px; margin: 10px 0 0; max-height: 260px; overflow: auto; }
+  .working { background: var(--warn-bg); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 12px; }
+  .arch { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .arch:first-child { border-top: 0; }
+  .arch img { width: 56px; height: 70px; object-fit: cover; border-radius: 8px; background: var(--bg); flex: none; }
+  .arch .t { flex: 1; min-width: 0; }
+  .arch .t b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty { text-align: center; color: var(--muted); padding: 26px 10px; }
+  .empty .big { font-size: 34px; }
+
+  .procard { background: linear-gradient(135deg, var(--pro-soft), var(--card)); border: 1px solid color-mix(in srgb, var(--pro) 30%, var(--line)); }
+  .procard ul { margin: 10px 0 0; padding-left: 20px; font-size: 14px; }
+  .lock { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 12px; background: var(--pro-soft); font-size: 14px; margin-top: 12px; cursor: pointer; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--brand); color: #fff; padding: 12px 18px; border-radius: 12px; box-shadow: 0 8px 30px #0005; max-width: calc(100% - 32px); z-index: 20; font-size: 14px; }
+  .toast.err { background: var(--danger); }
+  #updateBar { position: fixed; top: 0; left: 0; right: 0; z-index: 30; background: var(--accent); color: var(--accent-ink); text-align: center; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; font-weight: 700; cursor: pointer; }
+  .setup-steps { margin: 12px 0 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
 </style>
 </head>
 <body>
+<div id="updateBar" class="hidden">Update available. Tap to refresh.</div>
 <header>
-  <h1>Post <span>Studio</span></h1>
-  <button id="signout" class="hidden">Sign out</button>
+  <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#13C4A3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></div>
+  <h1>Post Studio</h1>
+  <div class="status hidden" id="status"><span class="dot" id="statusDot"></span><span id="statusText"></span></div>
 </header>
 
 <main>
-  <!-- ---------- Setup ---------- -->
-  <section id="setup" class="card hidden">
-    <h2>Connect to your bot</h2>
-    <label>GitHub repository <span class="hint">owner/name, e.g. jsmith/ig-post-bot</span></label>
-    <input id="repoIn" type="text" placeholder="your-github-name/ig-post-bot" autocomplete="off">
-    <label>Access token <span class="hint">fine-grained token for that one repo</span></label>
-    <input id="tokenIn" type="password" placeholder="github_pat_..." autocomplete="off">
-    <div class="warn">The token is stored only in this browser. Don't sign in on a shared computer. The README walks through creating the token.</div>
-    <div class="row"><button class="btn primary" id="connect">Connect</button></div>
+  <!-- ========== SETUP ========== -->
+  <section id="setup" class="hidden">
+    <div class="page-title">Welcome</div>
+    <p class="page-sub">Connect Post Studio to your bot once. After that, this phone stays signed in.</p>
+    <div class="card">
+      <label class="f" for="repoIn">Bot repository <span class="hint">owner/name</span></label>
+      <input id="repoIn" type="text" placeholder="your-github-name/ig-post-bot" autocomplete="off" autocapitalize="off">
+      <label class="f" for="tokenIn">Access token</label>
+      <input id="tokenIn" type="password" placeholder="github_pat_…" autocomplete="off">
+      <ol class="setup-steps">
+        <li>Create a fine-grained token on GitHub for just this repository.</li>
+        <li>Give it Contents and Actions: Read and write.</li>
+        <li>It's stored only in this browser. Don't sign in on shared devices.</li>
+      </ol>
+      <div class="row"><button class="btn primary" id="connect">Connect</button></div>
+    </div>
   </section>
 
-  <!-- ---------- App ---------- -->
-  <div id="app" class="hidden">
-    <nav>
-      <button data-tab="new" class="on">New post</button>
-      <button data-tab="queue">Queue</button>
-      <button data-tab="drafts">Drafts</button>
-      <button data-tab="style">Settings</button>
-    </nav>
+  <!-- ========== HOME ========== -->
+  <section id="tab-home" class="tab hidden">
+    <div class="page-title" id="hello">Good morning</div>
+    <p class="page-sub">Here's what's happening with your posts.</p>
+    <div class="card hero" id="nextCard"></div>
+    <div class="stats">
+      <div class="stat" data-go="drafts"><b id="stDrafts">–</b><span>To review</span></div>
+      <div class="stat" data-go="schedule"><b id="stQueued">–</b><span>Scheduled</span></div>
+      <div class="stat" data-go="drafts" data-archive="1"><b id="stPosted">–</b><span>Posted</span></div>
+    </div>
+    <div class="card" id="guide" style="margin-top:14px">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li id="g1"><div><b>Create a post</b><span class="muted small">Write it yourself for free, or let Claude write it (Pro).</span></div></li>
+        <li id="g2"><div><b>Approve it</b><span class="muted small">In Drafts, tap “Approve” to add it to your schedule.</span></div></li>
+        <li id="g3"><div><b>It posts automatically</b><span class="muted small">One approved post goes out each day at <span class="ptime">9 AM</span>.</span></div></li>
+      </ol>
+      <div class="row"><button class="btn primary" data-go="create">Create a post</button></div>
+    </div>
+  </section>
 
-    <section id="tab-new" class="card">
-      <div class="seg" id="mode">
-        <button data-v="free" class="on">I'll write it (free)</button>
-        <button data-v="ai">Have Claude write it</button>
+  <!-- ========== CREATE ========== -->
+  <section id="tab-create" class="tab hidden">
+    <div class="page-title">Create</div>
+    <p class="page-sub">Make a post. It shows up in Drafts for you to approve.</p>
+    <div class="seg" id="mode" style="margin-bottom:14px">
+      <button data-v="free" class="on">Write it myself</button>
+      <button data-v="ai">Claude writes it <span class="pill pro" style="padding:1px 7px;margin-left:4px">PRO</span></button>
+    </div>
+
+    <div id="freeForm" class="card">
+      <div class="seg" id="ftype">
+        <button data-v="topic" class="on">Topic / program</button>
+        <button data-v="shoutout">Client shoutout</button>
       </div>
-
-      <div id="freeForm">
-        <label>Post type</label>
-        <div class="seg" id="ftype">
-          <button data-v="topic" class="on">Topic / program</button>
-          <button data-v="shoutout">Client shoutout</button>
-        </div>
-        <label for="fTag">Label <span class="hint">small text at the top, e.g. DSCR LOANS or CLIENT WIN</span></label>
+      <label class="f" for="fHead" style="margin-top:16px">Headline</label>
+      <input id="fHead" type="text" maxlength="110" placeholder="Investors qualify on the property, not the paystub">
+      <label class="f" for="fCap">Caption <span class="hint">your disclaimer and hashtags are added for you</span></label>
+      <textarea id="fCap" placeholder="The text under the post on Instagram."></textarea>
+      <label class="f">Photo <span class="hint">optional: a home, your team, an event</span></label>
+      <div class="drop" id="photoDrop" tabindex="0">📷 Add a photo<br><span class="hint">No photo? You'll get an illustration instead.</span></div>
+      <input id="photoIn" type="file" accept="image/*" class="hidden">
+      <div class="photo-prev hidden" id="photoPrev"><img alt=""><button title="Remove" id="photoX">×</button></div>
+      <details class="more">
+        <summary>More details (optional)</summary>
+        <label class="f" for="fTag">Label <span class="hint">small text at the top</span></label>
         <input id="fTag" type="text" maxlength="28" placeholder="DSCR LOANS">
-        <label for="fHead">Headline *</label>
-        <input id="fHead" type="text" maxlength="110" placeholder="Investors qualify on the property, not the paystub">
-        <label for="fSub">Subheadline <span class="hint">optional, one line</span></label>
+        <label class="f" for="fSub">Subheadline</label>
         <input id="fSub" type="text" maxlength="140" placeholder="DSCR loans let rental cash flow do the talking.">
-        <label for="fPoints">Key points <span class="hint">one per line, up to 4</span></label>
-        <textarea id="fPoints" style="min-height:110px" placeholder="Qualify on the property's rental income&#10;No personal tax returns required&#10;LLC vesting is often allowed"></textarea>
-        <label for="fCap">Caption *</label>
-        <textarea id="fCap" placeholder="The text under the post on Instagram. Your disclaimer and standard hashtags are added automatically."></textarea>
-        <label for="fTags">Extra hashtags <span class="hint">optional</span></label>
+        <label class="f" for="fPoints">Key points <span class="hint">one per line, up to 4</span></label>
+        <textarea id="fPoints" style="min-height:96px" placeholder="Qualify on rental income&#10;No personal tax returns"></textarea>
+        <label class="f" for="fTags">Extra hashtags</label>
         <input id="fTags" type="text" placeholder="#DSCR #RealEstateInvesting">
         <div style="display:flex;gap:10px">
-          <div style="flex:1"><label for="fLayout">Design</label><select id="fLayout" class="sel">
-            <option value="">Surprise me</option><option>editorial</option><option>bold block</option><option>checklist</option>
-            <option>minimal</option><option>side bar</option><option>celebration</option></select></div>
-          <div style="flex:1"><label for="fPal">Colors</label><select id="fPal" class="sel">
+          <div style="flex:1"><label class="f" for="fLayout">Design</label><select id="fLayout">
+            <option value="">Surprise me</option><option>illustrated</option><option>art below</option><option>editorial</option><option>bold block</option>
+            <option>checklist</option><option>minimal</option><option>side bar</option><option>celebration</option></select></div>
+          <div style="flex:1"><label class="f" for="fPal">Colors</label><select id="fPal">
             <option value="">Surprise me</option><option>cream &amp; forest</option><option>navy &amp; gold</option><option>white &amp; emerald</option>
             <option>charcoal &amp; coral</option><option>sand &amp; terracotta</option><option>black &amp; electric</option>
             <option>plum &amp; mint</option><option>slate &amp; olive</option></select></div>
         </div>
-        <label class="check" style="font-weight:400"><input type="checkbox" id="fApprove"><span>Add it to the posting queue when it's ready</span></label>
-        <div class="row"><button class="btn primary" id="freeBtn">Create draft (free)</button></div>
-        <p class="meta" style="margin:12px 0 0">Your draft appears in Drafts in about 1–2 minutes. Not happy with the look? Tap "Shuffle design" there, also free.</p>
-      </div>
+      </details>
+      <label class="check"><input type="checkbox" id="fApprove"><span>Approve it right away <span class="hint">(adds it to your schedule)</span></span></label>
+      <div class="row"><button class="btn primary" id="freeBtn">Create post · free</button></div>
+    </div>
 
-      <div id="aiForm" class="hidden">
-      <p class="meta" style="margin:16px 0 0">Claude writes these up in your weekly session (or each day, if AI drafts are on in Settings).</p>
-      <label>Post type</label>
+    <div id="aiLocked" class="card procard hidden">
+      <span class="pill pro">PRO</span>
+      <h2 style="margin-top:10px">Let Claude do the work</h2>
+      <p class="muted small" style="margin:4px 0 0">Give Claude a topic, notes or a guideline PDF. It researches, writes and designs a polished post for you.</p>
+      <ul>
+        <li>Research from official sources (FHFA, Fannie Mae, FHA…)</li>
+        <li>Custom, one-of-a-kind designs</li>
+        <li>Edit any draft by describing the change</li>
+        <li>A fresh draft every day, automatically</li>
+      </ul>
+      <div class="row"><button class="btn pro upgrade">Upgrade to Pro</button></div>
+      <p class="muted small" style="margin:10px 0 0" id="proPrice"></p>
+    </div>
+    <div id="aiForm" class="card hidden">
       <div class="seg" id="type">
         <button data-v="topic" class="on">Topic / program</button>
         <button data-v="shoutout">Client shoutout</button>
       </div>
-
-      <label for="topic" id="topicLabel">Topic</label>
+      <label class="f" for="topic" id="topicLabel" style="margin-top:16px">Topic</label>
       <input id="topic" type="text" placeholder="e.g. DSCR loans for 5-8 unit properties">
-
-      <label for="notes">Details for the post <span class="hint">key points, guidelines, angle, who to tag</span></label>
-      <textarea id="notes" placeholder="e.g. DSCR down to 0.75, no tax returns, LLC vesting allowed. Focus on investors scaling their portfolio."></textarea>
-
-      <label>Attachments <span class="hint">guideline PDFs, flyers, reference images</span></label>
-      <div class="drop" id="drop" tabindex="0">Tap to choose files or drop them here<br><span class="hint">PDF, JPG, PNG · large photos are resized automatically</span></div>
+      <label class="f" for="notes">Details <span class="hint">key points, angle, who to tag</span></label>
+      <textarea id="notes" placeholder="e.g. DSCR down to 0.75, no tax returns, LLC vesting allowed."></textarea>
+      <label class="f">Attachments <span class="hint">guideline PDFs, flyers, reference images</span></label>
+      <div class="drop" id="drop" tabindex="0">Tap to add files</div>
       <input id="fileIn" type="file" multiple accept=".pdf,image/*" class="hidden">
       <ul class="files" id="fileList"></ul>
-
-      <div class="check" id="researchRow">
-        <input type="checkbox" id="research">
-        <label for="research" style="margin:0;font-weight:400">Also research public info on this topic to add context <span class="hint">(your details always come first)</span></label>
-      </div>
-
+      <label class="check" id="researchRow"><input type="checkbox" id="research"><span>Also research public info on this topic</span></label>
       <div class="row">
-        <button class="btn secondary" id="queueBtn">Add to queue</button>
-        <button class="btn primary" id="nowBtn">Create draft now</button>
+        <button class="btn soft" id="queueBtn">Save for later</button>
+        <button class="btn primary" id="nowBtn">Create now</button>
       </div>
-      <p class="meta" style="margin:12px 0 0">"Create draft now" uses Claude API credits. UWM and other lender names are always removed.</p>
-      </div>
-    </section>
+    </div>
+  </section>
 
-    <section id="tab-queue" class="card hidden">
-      <div style="display:flex;align-items:center;margin-bottom:4px"><h2 style="flex:1;margin:0">Approved posts</h2><button class="btn ghost" id="refreshQ">Refresh</button></div>
-      <p class="meta" id="queueWhen" style="margin:0 0 12px">One goes out each day at your posting time, in this order.</p>
-      <div id="approvedList"></div>
-      <h2 style="margin-top:24px">Post ideas waiting to be written</h2>
-      <p class="meta" style="margin:0 0 12px">Your requests from New post. The bot turns the next one into a draft each day; with none, it researches a topic.</p>
-      <div id="queueList"></div>
-    </section>
+  <!-- ========== DRAFTS ========== -->
+  <section id="tab-drafts" class="tab hidden">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between">
+      <div class="page-title" id="draftsTitle">Drafts</div>
+      <button class="btn ghost" id="archToggle">Archive</button>
+    </div>
+    <p class="page-sub" id="draftsSub"></p>
+    <div id="draftList"></div>
+    <div id="archList" class="hidden"></div>
+  </section>
 
-    <section id="tab-drafts" class="hidden">
-      <div class="card">
-        <div style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0">Drafts</h2>
-          <button class="btn ghost" id="genBtn">New draft</button>
-          <button class="btn ghost" id="refreshD">Refresh</button></div>
-        <div class="runs" id="runs" style="margin-top:10px"></div>
+  <!-- ========== SCHEDULE ========== -->
+  <section id="tab-schedule" class="tab hidden">
+    <div class="page-title">Schedule</div>
+    <p class="page-sub">One approved post goes out each day at <b class="ptime">9 AM</b>, in this order. <a href="#" data-go="settings" style="color:inherit">Change time</a></p>
+    <div class="card" id="approvedList"></div>
+    <div id="reqWrap" class="hidden">
+      <div class="sec-head"><h3>Waiting for Claude</h3></div>
+      <div class="card" id="queueList"></div>
+    </div>
+  </section>
+
+  <!-- ========== SETTINGS ========== -->
+  <section id="tab-settings" class="tab hidden">
+    <div class="page-title">Settings</div>
+    <p class="page-sub">Your schedule, plan and style.</p>
+    <div class="card">
+      <h2>Posting time</h2>
+      <div style="display:flex;gap:10px;margin-top:10px">
+        <div style="flex:1"><label class="f" for="postHour">Time</label><select id="postHour"></select></div>
+        <div style="flex:1"><label class="f" for="tz">Time zone</label><select id="tz">
+          <option value="America/New_York">Eastern</option><option value="America/Chicago">Central</option>
+          <option value="America/Denver">Mountain</option><option value="America/Phoenix">Arizona</option>
+          <option value="America/Los_Angeles">Pacific</option><option value="America/Anchorage">Alaska</option>
+          <option value="Pacific/Honolulu">Hawaii</option></select></div>
       </div>
-      <div id="draftList"></div>
-    </section>
-    <section id="tab-style" class="hidden">
-     <div class="card">
-      <h2>Posting schedule</h2>
-      <label for="postHour">Post time</label>
-      <select id="postHour" class="sel"></select>
-      <label for="tz">Time zone</label>
-      <select id="tz" class="sel">
-        <option value="America/New_York">Eastern</option><option value="America/Chicago">Central</option>
-        <option value="America/Denver">Mountain</option><option value="America/Phoenix">Arizona</option>
-        <option value="America/Los_Angeles">Pacific</option><option value="America/Anchorage">Alaska</option>
-        <option value="Pacific/Honolulu">Hawaii</option>
-      </select>
-      <label class="check" style="font-weight:400"><input type="checkbox" id="aiDrafts"><span><b>Write a new AI draft each day.</b> Uses Claude API credits. Off = posts come from you and your weekly Claude session.</span></label>
-      <label class="check" style="font-weight:400"><input type="checkbox" id="autoPub"><span><b>Auto-post when nothing is approved.</b> If the queue is empty at post time, post the bot's newest draft without asking. Off = it waits for you.</span></label>
-      <p class="meta">At post time each day the bot posts your next approved post, then writes a new draft for you to review. It usually posts within the first 30 minutes of the hour; GitHub occasionally runs late.</p>
-      <div class="row"><button class="btn primary" id="saveSettings">Save schedule</button></div>
-     </div>
-     <div class="card">
-      <h2>Style notes for every post</h2>
-      <p class="meta" style="margin-top:0">Standing instructions the bot follows on every new post and design, e.g. "Prefer light backgrounds", "Never use red", "Keep captions under 120 words", "More emojis". Ticking "Remember this" on draft feedback also adds a note here.</p>
-      <textarea id="styleNotes" placeholder="- Prefer bold, high-contrast designs&#10;- Navy and gold look great; avoid neon&#10;- Keep captions short and punchy"></textarea>
-      <div class="row"><button class="btn primary" id="saveStyle">Save style notes</button></div>
-     </div>
-    </section>
-  </div>
+      <label class="check"><input type="checkbox" id="autoPub"><span><b>Auto-post when nothing is approved</b><br><span class="hint">Posts the newest draft if your schedule is empty.</span></span></label>
+      <label class="check" id="aiDraftsRow"><input type="checkbox" id="aiDrafts"><span><b>A fresh Claude draft every day</b> <span class="pill pro">PRO</span><br><span class="hint">Claude researches and writes a new post each morning.</span></span></label>
+      <div class="row"><button class="btn dark" id="saveSettings">Save</button></div>
+    </div>
+    <div class="card" id="planCard"></div>
+    <div class="card">
+      <h2>Style notes</h2>
+      <p class="muted small" style="margin:2px 0 10px">Preferences used for every post, e.g. “prefer light backgrounds”, “keep captions short”.</p>
+      <textarea id="styleNotes" placeholder="- Prefer bold, high-contrast designs&#10;- Keep captions short and punchy"></textarea>
+      <div class="row"><button class="btn soft" id="saveStyle">Save style notes</button></div>
+    </div>
+    <div class="card">
+      <h2>Account</h2>
+      <p class="muted small" style="margin:2px 0 0">Connected to <b id="repoName"></b></p>
+      <div class="row"><button class="btn soft" id="signout">Sign out of this device</button></div>
+    </div>
+    <p class="muted small" style="text-align:center">Post Studio · version <span id="ver"></span></p>
+  </section>
 </main>
 
-<div id="updateBar" class="hidden" style="position:fixed;top:0;left:0;right:0;z-index:20;background:var(--accent);color:var(--accent-ink);text-align:center;padding:12px 16px;font-weight:700;cursor:pointer">Update available, tap to refresh</div>
+<nav class="tabs hidden" id="tabs">
+  <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>
+  <button data-tab="drafts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Drafts<span class="badge hidden" id="draftBadge"></span></button>
+  <button data-tab="create" class="create"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#13C4A3"/><path d="M24 15v18M15 24h18" stroke="#053b31" stroke-width="3.5" stroke-linecap="round"/></svg>Create</button>
+  <button data-tab="schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+</nav>
+
 <div id="toast" class="toast hidden"></div>
-<p class="meta" style="text-align:center;margin:8px 0 24px">Post Studio · version <span id="ver"></span></p>
 
 <script>
-const VERSION = "2026-12-02.1"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-03.1"; // bump on every change so open copies know to refresh
 const WORKFLOW = "daily-post.yml";
 const API = "https://api.github.com";
+const ACTIVE_DAYS = 14; // drafts older than this (or already posted) move to the Archive
 const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch {} },
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
 let REPO = store.get("ps_repo"), TOKEN = store.get("ps_token"), BRANCH = null;
-let postType = "topic", files = [];
+let SETTINGS = { post_hour: 9, timezone: "America/New_York", auto_publish: false, ai_drafts: false, plan: "free" };
+let NEVER = [], QUEUE = [], DIRS = [];
+const POSTS = new Map(), IMGS = new Map();
+const isPro = () => SETTINGS.plan === "pro";
 
 // ---------- helpers ----------
 function toast(msg, err = false) {
   const t = $("#toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : "");
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hidden"), err ? 7000 : 3500);
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hidden"), err ? 7000 : 3800);
 }
 function el(tag, props = {}, ...kids) {
-  const e = document.createElement(tag); Object.assign(e, props);
-  kids.flat().forEach(k => k != null && e.append(k)); return e;
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) { if (k === "style") e.style.cssText = v; else if (k.startsWith("data-")) e.setAttribute(k, v); else e[k] = v; }
+  kids.flat().forEach(k => k != null && k !== false && e.append(k)); return e;
 }
 async function gh(path, opts = {}) {
   const r = await fetch(API + path, {
-    cache: "no-store",
-    ...opts,
+    cache: "no-store", ...opts,
     headers: { Authorization: `Bearer ${TOKEN}`, Accept: opts.accept || "application/vnd.github+json",
                "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
   });
@@ -265,12 +378,15 @@ async function gh(path, opts = {}) {
 }
 const repo = (p) => `/repos/${REPO}${p}`;
 const rawFile = (path) => gh(repo(`/contents/${encodeURI(path)}?ref=${BRANCH}`), { accept: "application/vnd.github.raw+json", raw: true });
+async function readText(path) { try { return await (await rawFile(path)).text(); } catch (e) { if (e.status === 404) return ""; throw e; } }
+async function listDir(path) { try { return await gh(repo(`/contents/${path}?ref=${BRANCH}`)); } catch (e) { if (e.status === 404) return []; throw e; } }
 const b64 = (buf) => { let s = "", a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); };
+const enc = (t) => btoa(unescape(encodeURIComponent(t)));
 const slug = (s) => (s || "post").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "post";
 const safeName = (n) => n.replace(/[^\w.\-]+/g, "_").slice(-80);
+const stamp = () => new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
 
-// One atomic commit: changes = [{path, base64}] or [{path, delete:true}]
-async function commit(changes, message) {
+async function commit(changes, message) { // one atomic commit; [{path, base64}] or [{path, delete:true}]
   for (let attempt = 0; attempt < 3; attempt++) {
     const ref = await gh(repo(`/git/ref/heads/${BRANCH}`));
     const head = await gh(repo(`/git/commits/${ref.object.sha}`));
@@ -283,384 +399,428 @@ async function commit(changes, message) {
     const t = await gh(repo("/git/trees"), { method: "POST", body: JSON.stringify({ base_tree: head.tree.sha, tree }) });
     const cm = await gh(repo("/git/commits"), { method: "POST", body: JSON.stringify({ message, tree: t.sha, parents: [head.sha] }) });
     try { await gh(repo(`/git/refs/heads/${BRANCH}`), { method: "PATCH", body: JSON.stringify({ sha: cm.sha }) }); return; }
-    catch (e) { if (e.status !== 422) throw e; } // branch moved (bot pushed); retry on top
+    catch (e) { if (e.status !== 422) throw e; } // the bot pushed meanwhile; retry on top
   }
   throw new Error("Couldn't save, please try again.");
 }
-const dispatch = (inputs) => gh(repo(`/actions/workflows/${WORKFLOW}/dispatches`), { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs }) });
+async function dispatch(inputs) {
+  await gh(repo(`/actions/workflows/${WORKFLOW}/dispatches`), { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs }) });
+  watchRuns();
+}
+async function prepareFile(f, maxSide = 2000) {
+  if (!f.type.startsWith("image/") || (f.size < 3.5e6 && /jpe?g|png|webp/.test(f.type))) return { name: safeName(f.name), buf: await f.arrayBuffer(), type: f.type };
+  const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(f); });
+  const k = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const c = el("canvas", { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.88));
+  return { name: safeName(f.name.replace(/\.\w+$/, "") + ".jpg"), buf: await blob.arrayBuffer(), type: "image/jpeg" };
+}
+const TZ = { "America/New_York": "ET", "America/Chicago": "CT", "America/Denver": "MT", "America/Phoenix": "AZ", "America/Los_Angeles": "PT", "America/Anchorage": "AKT", "Pacific/Honolulu": "HT" };
+const fmtHour = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
+const postTime = () => `${fmtHour(SETTINGS.post_hour)} ${TZ[SETTINGS.timezone] || ""}`.trim();
+const draftDate = (name) => new Date(name.slice(0, 10) + "T12:00:00");
+const niceDate = (name) => draftDate(name).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const isRecent = (name) => (Date.now() - draftDate(name)) / 864e5 <= ACTIVE_DAYS;
+function bannedIn(text) {
+  const t = text.toLowerCase(), sq = t.replace(/[^a-z0-9]/g, "");
+  return NEVER.filter(n => t.includes(n.toLowerCase()) || sq.includes(n.toLowerCase().replace(/[^a-z0-9]/g, "")));
+}
+function upgrade() {
+  if (SETTINGS.upgrade_url) location.href = SETTINGS.upgrade_url;
+  else toast("Pro subscriptions are coming soon.");
+}
+
+// ---------- data ----------
+async function loadSettings() { try { const t = await readText("settings.json"); if (t) SETTINGS = { ...SETTINGS, ...JSON.parse(t) }; } catch {} }
+async function loadQueue() { try { QUEUE = JSON.parse((await readText("queue.json")) || "{}").approved || []; } catch { QUEUE = []; } }
+async function loadDirs() { DIRS = (await listDir("drafts")).filter(d => d.type === "dir").map(d => d.name).sort((a, b) => b.localeCompare(a, undefined, { numeric: true })); }
+async function getPost(name) {
+  if (POSTS.has(name)) return POSTS.get(name);
+  const p = await (await rawFile(`drafts/${name}/post.json`)).json(); POSTS.set(name, p); return p;
+}
+function imgFor(name, img) {
+  if (IMGS.has(name)) { img.src = IMGS.get(name); return; }
+  rawFile(`drafts/${name}/image.jpg`).then(r => r.blob()).then(b => { const u = URL.createObjectURL(b); IMGS.set(name, u); img.src = u; }).catch(() => {});
+}
+const queueChange = (ids) => ({ path: "queue.json", base64: enc(JSON.stringify({ approved: ids }, null, 2) + "\n") });
+
+// ---------- bot activity ----------
+async function runsBusy() {
+  try {
+    const r = await gh(repo(`/actions/workflows/${WORKFLOW}/runs?per_page=3&event=workflow_dispatch`));
+    return r.workflow_runs.some(x => x.status !== "completed");
+  } catch { return false; }
+}
+async function watchRuns() {
+  clearTimeout(watchRuns.t);
+  $("#status").classList.remove("hidden"); $("#statusDot").className = "dot busy"; $("#statusText").textContent = "Working…";
+  watchRuns.t = setTimeout(async () => {
+    if (await runsBusy()) return watchRuns();
+    $("#statusDot").className = "dot"; $("#statusText").textContent = "Up to date";
+    POSTS.clear(); IMGS.clear(); refreshCurrent();
+    setTimeout(() => $("#status").classList.add("hidden"), 4000);
+  }, 8000);
+}
+
+// ---------- navigation ----------
+let CURRENT = "home";
+function go(tab, opts = {}) {
+  CURRENT = tab;
+  $$(".tab").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + tab));
+  $$("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  if (tab === "drafts") showArchive(!!opts.archive);
+  refreshCurrent(); window.scrollTo(0, 0);
+}
+function refreshCurrent() {
+  ({ home: renderHome, drafts: renderDrafts, schedule: renderSchedule, settings: renderSettings, create: renderCreate }[CURRENT] || (() => {}))();
+}
+$$("nav.tabs button").forEach(b => b.onclick = () => go(b.dataset.tab));
+document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); go(g.dataset.go, { archive: !!g.dataset.archive }); } });
+$$(".upgrade").forEach(b => b.onclick = upgrade);
 
 // ---------- setup ----------
 async function connect() {
   try {
-    const info = await gh(repo(""));
-    BRANCH = info.default_branch;
-    $("#setup").classList.add("hidden"); $("#app").classList.remove("hidden"); $("#signout").classList.remove("hidden");
-    loadNever(); readSettings();
-    if (!info.private) toast("Heads up: this repo is public, so anyone can see your queue. Make it private in GitHub settings.", true);
-  } catch (e) {
-    showSetup(); toast(e.status === 404 || e.status === 401 ? "Couldn't access that repo. Check the name and token." : e.message, true);
-  }
+    const info = await gh(repo("")); BRANCH = info.default_branch;
+    $("#setup").classList.add("hidden"); $("#tabs").classList.remove("hidden");
+    $("#repoName").textContent = REPO;
+    if (!info.private) toast("Heads up: this repository is public. Make it private in GitHub settings.", true);
+    await Promise.all([loadSettings(), loadQueue(), loadDirs()]);
+    readText("config.json").then(t => { try { NEVER = JSON.parse(t).never_mention || []; } catch {} });
+    go("home");
+  } catch (e) { showSetup(); toast(e.status === 404 || e.status === 401 ? "Couldn't access that repository. Check the name and token." : e.message, true); }
 }
-function showSetup() { $("#setup").classList.remove("hidden"); $("#app").classList.add("hidden"); $("#repoIn").value = REPO || ""; }
+function showSetup() { $$(".tab").forEach(s => s.classList.add("hidden")); $("#tabs").classList.add("hidden"); $("#setup").classList.remove("hidden"); $("#repoIn").value = REPO || ""; }
 $("#connect").onclick = () => {
   REPO = $("#repoIn").value.trim().replace(/^https?:\/\/github.com\//, "").replace(/\/$/, "");
   TOKEN = $("#tokenIn").value.trim();
   if (!REPO.includes("/") || !TOKEN) return toast("Enter owner/name and a token.", true);
   store.set("ps_repo", REPO); store.set("ps_token", TOKEN); connect();
 };
-$("#signout").onclick = () => { store.del("ps_token"); TOKEN = null; $("#signout").classList.add("hidden"); $("#tokenIn").value = ""; showSetup(); };
+$("#signout").onclick = () => { if (!confirm("Sign out of Post Studio on this device?")) return; store.del("ps_token"); TOKEN = null; $("#tokenIn").value = ""; showSetup(); };
 
-// ---------- tabs ----------
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
-  ["new", "queue", "drafts", "style"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
-  if (b.dataset.tab === "style") { loadStyle(); loadSettings(); }
-  if (b.dataset.tab === "queue") loadQueue();
-  if (b.dataset.tab === "drafts") loadDrafts();
-});
+// ---------- home ----------
+async function renderHome() {
+  const h = new Date().getHours();
+  $("#hello").textContent = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  $$(".ptime").forEach(x => x.textContent = postTime());
+  await Promise.all([loadQueue(), loadDirs()]);
+  const look = DIRS.slice(0, 40);
+  const posts = await Promise.all(look.map(n => getPost(n).catch(() => null)));
+  const review = look.filter((n, i) => posts[i] && !posts[i].published && isRecent(n) && !QUEUE.includes(n));
+  const postedCount = posts.filter(p => p && p.published).length;
+  const queued = [];
+  for (const n of QUEUE) { try { const p = await getPost(n); if (!p.published) queued.push(n); } catch {} }
+  $("#stDrafts").textContent = review.length; $("#stQueued").textContent = queued.length; $("#stPosted").textContent = postedCount;
+  $("#draftBadge").textContent = review.length; $("#draftBadge").classList.toggle("hidden", !review.length);
 
-// ---------- new post ----------
-document.querySelectorAll("#type button").forEach(b => b.onclick = () => {
-  postType = b.dataset.v;
-  document.querySelectorAll("#type button").forEach(x => x.classList.toggle("on", x === b));
-  const s = postType === "shoutout";
-  $("#topicLabel").textContent = s ? "Who / what milestone" : "Topic";
-  $("#topic").placeholder = s ? "e.g. Shoutout to Summit Home Loans: CTC in 6 days" : "e.g. DSCR loans for 5-8 unit properties";
-  $("#notes").placeholder = s ? "e.g. Purchase, clear to close 6 days from submission. Tag @summithomeloans. Keep it celebratory. (No borrower names or loan amounts.)" : "e.g. DSCR down to 0.75, no tax returns, LLC vesting allowed. Focus on investors scaling their portfolio.";
-  $("#researchRow").classList.toggle("hidden", s);
-});
-
-async function prepareFile(f) {
-  if (!f.type.startsWith("image/") || (f.size < 3.5e6 && /jpe?g|png|webp/.test(f.type))) return { name: safeName(f.name), buf: await f.arrayBuffer(), type: f.type };
-  // Resize big or unusual images (e.g. iPhone HEIC) to a JPEG the bot can read
-  const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(f); });
-  const k = Math.min(1, 2000 / Math.max(img.width, img.height));
-  const c = el("canvas", { width: Math.round(img.width * k), height: Math.round(img.height * k) });
-  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.88));
-  return { name: safeName(f.name.replace(/\.\w+$/, "") + ".jpg"), buf: await blob.arrayBuffer(), type: "image/jpeg" };
-}
-async function addFiles(list) {
-  for (const f of list) {
-    if (!(f.type === "application/pdf" || f.type.startsWith("image/"))) { toast(`${f.name}: only PDFs and images`, true); continue; }
-    if (f.size > 30e6) { toast(`${f.name} is over 30 MB`, true); continue; }
-    try { const p = await prepareFile(f); p.preview = p.type.startsWith("image/") ? URL.createObjectURL(new Blob([p.buf], { type: p.type })) : null; files.push(p); }
-    catch { toast(`Couldn't read ${f.name}. Try a JPG or PNG.`, true); }
+  const nc = $("#nextCard"); nc.replaceChildren();
+  if (queued.length) {
+    const p = await getPost(queued[0]), img = el("img", { alt: "" }); imgFor(queued[0], img);
+    nc.append(el("div", { className: "muted small", textContent: "NEXT POST" }),
+      el("div", { className: "next" }, img, el("div", {}, el("div", { style: "font-weight:700;font-size:17px", textContent: p.headline }),
+        el("div", { className: "muted small", textContent: `Goes out at the next ${postTime()}` }),
+        queued.length > 1 ? el("div", { className: "muted small", textContent: `+${queued.length - 1} more scheduled` }) : null)));
+  } else {
+    nc.append(el("div", { className: "muted small", textContent: "NEXT POST" }),
+      el("div", { style: "font-weight:700;font-size:18px;margin-top:6px", textContent: "Nothing scheduled yet" }),
+      el("div", { className: "muted small", textContent: review.length ? `You have ${review.length} draft${review.length > 1 ? "s" : ""} waiting. Approve one to schedule it.` : "Create a post, then approve it to schedule it." }),
+      el("div", { className: "row" }, el("button", { className: "btn primary", textContent: review.length ? "Review drafts" : "Create a post", "data-go": review.length ? "drafts" : "create" })));
   }
-  renderFiles();
+  $("#g1").classList.toggle("done", DIRS.length > 0);
+  $("#g2").classList.toggle("done", QUEUE.length > 0 || postedCount > 0);
+  $("#g3").classList.toggle("done", postedCount > 0);
+  $("#guide").classList.toggle("hidden", postedCount >= 3);
 }
-function renderFiles() {
-  const ul = $("#fileList"); ul.replaceChildren();
-  files.forEach((f, i) => ul.append(el("li", {},
-    f.preview ? el("img", { src: f.preview, alt: "" }) : el("span", { textContent: "📄" }),
-    el("span", { className: "name", textContent: f.name }),
-    el("span", { className: "meta", textContent: (f.buf.byteLength / 1e6).toFixed(1) + " MB" }),
-    el("button", { className: "x", textContent: "×", title: "Remove", onclick: () => { files.splice(i, 1); renderFiles(); } }))));
-}
-const drop = $("#drop");
-drop.onclick = () => $("#fileIn").click();
-drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") $("#fileIn").click(); };
-$("#fileIn").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
-["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
-["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
-drop.addEventListener("drop", e => addFiles([...e.dataTransfer.files]));
 
-// ---------- write it yourself (free) ----------
-let fType = "topic", NEVER = [];
-document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b));
-  $("#freeForm").classList.toggle("hidden", b.dataset.v !== "free");
-  $("#aiForm").classList.toggle("hidden", b.dataset.v !== "ai");
-});
-document.querySelectorAll("#ftype button").forEach(b => b.onclick = () => {
-  fType = b.dataset.v;
-  document.querySelectorAll("#ftype button").forEach(x => x.classList.toggle("on", x === b));
-  if (fType === "shoutout" && !$("#fTag").value) $("#fTag").value = "CLIENT WIN";
-  if (fType === "shoutout") $("#fLayout").value = "celebration";
-});
-async function loadNever() { try { NEVER = JSON.parse(await readText("config.json")).never_mention || []; } catch {} }
-function bannedIn(text) {
-  const t = text.toLowerCase(), sq = t.replace(/[^a-z0-9]/g, "");
-  return NEVER.filter(n => t.includes(n.toLowerCase()) || sq.includes(n.toLowerCase().replace(/[^a-z0-9]/g, "")));
+// ---------- create ----------
+let fType = "topic", photo = null, aiType = "topic", files = [];
+function renderCreate() { setMode($("#mode .on").dataset.v); }
+function setMode(v) {
+  $$("#mode button").forEach(x => x.classList.toggle("on", x.dataset.v === v));
+  $("#freeForm").classList.toggle("hidden", v !== "free");
+  $("#aiLocked").classList.toggle("hidden", v !== "ai" || isPro());
+  $("#aiForm").classList.toggle("hidden", v !== "ai" || !isPro());
+  $("#proPrice").textContent = SETTINGS.pro_price ? `${SETTINGS.pro_price}. Cancel anytime.` : "";
 }
+$$("#mode button").forEach(b => b.onclick = () => setMode(b.dataset.v));
+$$("#ftype button").forEach(b => b.onclick = () => {
+  fType = b.dataset.v; $$("#ftype button").forEach(x => x.classList.toggle("on", x === b));
+  if (fType === "shoutout" && !$("#fTag").value) $("#fTag").value = "CLIENT WIN";
+});
+$("#photoDrop").onclick = () => $("#photoIn").click();
+$("#photoIn").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { photo = await prepareFile(f, 1800); photo.url = URL.createObjectURL(new Blob([photo.buf], { type: photo.type })); }
+  catch { return toast("Couldn't read that photo. Try a JPG or PNG.", true); }
+  $("#photoPrev img").src = photo.url; $("#photoPrev").classList.remove("hidden"); $("#photoDrop").classList.add("hidden");
+};
+$("#photoX").onclick = () => { photo = null; $("#photoPrev").classList.add("hidden"); $("#photoDrop").classList.remove("hidden"); };
 $("#freeBtn").onclick = async (e) => {
   const head = $("#fHead").value.trim(), cap = $("#fCap").value.trim();
   if (!head || !cap) return toast("Add a headline and a caption.", true);
   const bullets = $("#fPoints").value.split("\n").map(x => x.trim()).filter(Boolean);
   if (bullets.length > 4) return toast("Up to 4 key points, please.", true);
   const hashtags = $("#fTags").value.split(/[\s,]+/).filter(Boolean).map(h => h.startsWith("#") ? h : "#" + h);
-  const all = [$("#fTag").value, head, $("#fSub").value, ...bullets, cap, ...hashtags].join(" ");
-  const hits = bannedIn(all);
+  const hits = bannedIn([$("#fTag").value, head, $("#fSub").value, ...bullets, cap, ...hashtags].join(" "));
   if (hits.length) return toast(`Please remove: ${hits.join(", ")}. It can't appear in your posts.`, true);
   e.target.disabled = true;
   try {
-    const d = new Date(), ts = d.toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
-    const dir = `inbox/${ts}-${slug(head)}`;
-    const req = { type: "manual", post_type: fType, tag: $("#fTag").value.trim(), headline: head,
-                  subheadline: $("#fSub").value.trim(), bullets, caption: cap, hashtags,
-                  layout: $("#fLayout").value, palette: $("#fPal").value, approve: $("#fApprove").checked, created: d.toISOString() };
-    await commit([{ path: `${dir}/request.json`, base64: enc(JSON.stringify(req, null, 2)) }], `Write-it-yourself post: ${head}`);
+    const dir = `inbox/${stamp()}-${slug(head)}`;
+    const req = { type: "manual", post_type: fType, tag: $("#fTag").value.trim(), headline: head, subheadline: $("#fSub").value.trim(),
+                  bullets, caption: cap, hashtags, layout: $("#fLayout").value, palette: $("#fPal").value, approve: $("#fApprove").checked, created: new Date().toISOString() };
+    const changes = [{ path: `${dir}/request.json`, base64: enc(JSON.stringify(req, null, 2)) }];
+    if (photo) changes.push({ path: `${dir}/photo.${photo.name.split(".").pop().toLowerCase()}`, base64: b64(photo.buf) });
+    await commit(changes, `New post: ${head}`);
     await dispatch({ action: "manual", draft: dir.split("/")[1] });
-    toast("Designing it now. It'll be in Drafts in about 1–2 minutes.");
+    toast("Designing your post. It'll be in Drafts in about 1–2 minutes.");
     ["#fTag", "#fHead", "#fSub", "#fPoints", "#fCap", "#fTags"].forEach(id => $(id).value = "");
-    $("#fApprove").checked = false;
+    $("#fApprove").checked = false; $("#photoX").click(); go("drafts");
   } catch (err) { toast("Couldn't send: " + err.message, true); }
   e.target.disabled = false;
 };
-async function restyle(id, btn) {
-  btn.disabled = true;
-  try { await dispatch({ action: "restyle", draft: id }); toast("Shuffling the design. The new look appears here in about a minute."); setTimeout(loadDrafts, 4000); }
-  catch (e) { toast("Couldn't start: " + e.message, true); btn.disabled = false; }
+$$("#type button").forEach(b => b.onclick = () => {
+  aiType = b.dataset.v; $$("#type button").forEach(x => x.classList.toggle("on", x === b));
+  $("#topicLabel").textContent = aiType === "shoutout" ? "Who / what milestone" : "Topic";
+  $("#researchRow").classList.toggle("hidden", aiType === "shoutout");
+});
+$("#drop").onclick = () => $("#fileIn").click();
+$("#fileIn").onchange = async (e) => {
+  for (const f of e.target.files) {
+    if (!(f.type === "application/pdf" || f.type.startsWith("image/"))) { toast(`${f.name}: only PDFs and images`, true); continue; }
+    if (f.size > 30e6) { toast(`${f.name} is over 30 MB`, true); continue; }
+    try { files.push(await prepareFile(f)); } catch { toast(`Couldn't read ${f.name}.`, true); }
+  }
+  e.target.value = ""; renderFiles();
+};
+function renderFiles() {
+  $("#fileList").replaceChildren(...files.map((f, i) => el("li", {}, el("span", { textContent: f.type.startsWith("image/") ? "🖼️" : "📄" }),
+    el("span", { className: "name", textContent: f.name }), el("button", { className: "x", textContent: "×", onclick: () => { files.splice(i, 1); renderFiles(); } }))));
 }
-
-async function submit(now) {
+async function submitAI(now) {
+  if (!isPro()) return upgrade();
   const topic = $("#topic").value.trim(), notes = $("#notes").value.trim();
-  if (!topic && !notes && !files.length) return toast("Add a topic, some details, or an attachment.", true);
+  if (!topic && !notes && !files.length) return toast("Add a topic, some details, or a file.", true);
   const btns = [$("#queueBtn"), $("#nowBtn")]; btns.forEach(b => b.disabled = true);
   try {
-    const d = new Date(), ts = d.toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
-    const dir = `inbox/${now ? "0000-" : ""}${ts}-${slug(topic || notes)}`; // "0000-" puts "now" requests first
-    const req = { type: postType, topic, notes, research: postType === "topic" && $("#research").checked,
-                  created: d.toISOString(), files: files.map(f => f.name) };
+    const dir = `inbox/${now ? "0000-" : ""}${stamp()}-${slug(topic || notes)}`;
+    const req = { type: aiType, topic, notes, research: aiType === "topic" && $("#research").checked, created: new Date().toISOString(), files: files.map(f => f.name) };
     const changes = files.map(f => ({ path: `${dir}/${f.name}`, base64: b64(f.buf) }));
-    changes.push({ path: `${dir}/request.json`, base64: btoa(unescape(encodeURIComponent(JSON.stringify(req, null, 2)))) });
-    await commit(changes, `Post request: ${topic || "untitled"}`);
-    if (now) { await dispatch({ action: "generate" }); toast("Sent. Your draft will show in Drafts in about 2 minutes."); }
-    else toast("Added to the queue.");
+    changes.push({ path: `${dir}/request.json`, base64: enc(JSON.stringify(req, null, 2)) });
+    await commit(changes, `Request for Claude: ${topic || "untitled"}`);
+    if (now) { await dispatch({ action: "generate" }); toast("Claude is on it. Your draft will be ready in a few minutes."); }
+    else toast("Saved. Claude will write it up.");
     $("#topic").value = ""; $("#notes").value = ""; $("#research").checked = false; files = []; renderFiles();
   } catch (e) { toast("Couldn't send: " + e.message, true); }
   btns.forEach(b => b.disabled = false);
 }
-$("#queueBtn").onclick = () => submit(false);
-$("#nowBtn").onclick = () => submit(true);
+$("#queueBtn").onclick = () => submitAI(false);
+$("#nowBtn").onclick = () => submitAI(true);
 
-// ---------- settings + approved queue ----------
-const TZ_NAMES = { "America/New_York": "ET", "America/Chicago": "CT", "America/Denver": "MT", "America/Phoenix": "AZ", "America/Los_Angeles": "PT", "America/Anchorage": "AKT", "Pacific/Honolulu": "HT" };
-const fmtHour = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
-let SETTINGS = { post_hour: 9, timezone: "America/New_York", auto_publish: false, ai_drafts: true };
-const postTimeText = () => `${fmtHour(SETTINGS.post_hour)} ${TZ_NAMES[SETTINGS.timezone] || ""}`.trim();
-async function readSettings() { try { const t = await readText("settings.json"); if (t) SETTINGS = { ...SETTINGS, ...JSON.parse(t) }; } catch {} return SETTINGS; }
-async function readQueue() { try { return JSON.parse((await readText("queue.json")) || "{}").approved || []; } catch { return []; } }
-const queueChange = (ids) => ({ path: "queue.json", base64: enc(JSON.stringify({ approved: ids }, null, 2) + "\n") });
+// ---------- drafts ----------
+let ARCH = false;
+function showArchive(on) {
+  ARCH = on;
+  $("#draftsTitle").textContent = on ? "Archive" : "Drafts";
+  $("#draftsSub").textContent = on ? "Posted and older drafts." : "Review new posts. Approve the ones you like and they'll go out on schedule.";
+  $("#archToggle").textContent = on ? "← Back" : "Archive";
+  $("#draftList").classList.toggle("hidden", on); $("#archList").classList.toggle("hidden", !on);
+}
+$("#archToggle").onclick = () => { showArchive(!ARCH); renderDrafts(); };
+
+async function renderDrafts() {
+  await Promise.all([loadQueue(), loadDirs()]);
+  if (ARCH) return renderArchive();
+  const box = $("#draftList"); box.replaceChildren(el("div", { className: "empty", textContent: "Loading…" }));
+  const recent = DIRS.filter(isRecent);
+  const posts = await Promise.all(recent.map(n => getPost(n).catch(() => null)));
+  const active = recent.filter((n, i) => posts[i] && !posts[i].published);
+  const cards = await Promise.all(active.map(draftCard));
+  box.replaceChildren(...cards);
+  if (!active.length) box.append(el("div", { className: "card empty" }, el("div", { className: "big", textContent: "✨" }),
+    el("div", { style: "font-weight:700;color:var(--text)", textContent: "You're all caught up" }), el("div", { className: "small", textContent: "New drafts show up here." }),
+    el("div", { className: "row", style: "justify-content:center" }, el("button", { className: "btn primary", textContent: "Create a post", "data-go": "create" }))));
+}
+async function draftCard(name) {
+  const post = await getPost(name), q = QUEUE.indexOf(name);
+  const img = el("img", { className: "img", alt: post.headline }); imgFor(name, img);
+  let undone = false;
+  try { undone = (await (await rawFile(`drafts/${name}/feedback.json`)).json()).some(f => !f.done); } catch {}
+  const by = post.source === "written by you" ? "by you" : post.source === "weekly batch" ? "weekly batch" : "by Claude";
+  const details = el("details", { className: "more" }, el("summary", { textContent: "Caption & options" }),
+    el("pre", { textContent: post.full_caption }),
+    el("div", { className: "row" },
+      el("button", { className: "btn soft", textContent: "🎲 New design", onclick: (e) => restyle(name, e.target) }),
+      el("button", { className: "btn soft", textContent: "Post now", onclick: (e) => publishNow(name, e.target) })),
+    el("p", { className: "muted small", style: "margin:6px 2px 0", textContent: "New design is free: same text, a different look." }),
+    isPro() ? feedbackPanel(name) : el("div", { className: "lock", onclick: upgrade }, el("span", { textContent: "🔒" }),
+      el("span", {}, el("b", { textContent: "Edit with Claude" }), " · describe a change and Claude redoes it ", el("span", { className: "pill pro", textContent: "PRO" }))),
+    el("div", { style: "text-align:right;margin-top:8px" }, el("button", { className: "btn danger", textContent: "Delete draft", onclick: () => deleteDraft(name) })));
+  return el("div", { className: "dcard" }, img,
+    el("div", { className: "body" },
+      el("div", { className: "top" },
+        el("span", { className: "pill" + (q >= 0 ? " ok" : ""), textContent: q >= 0 ? `✓ Scheduled #${q + 1}` : "Needs review" }),
+        el("span", { className: "muted small", textContent: `${niceDate(name)} · ${by}` })),
+      el("div", { className: "title", textContent: post.headline }),
+      undone ? el("div", { className: "working", textContent: "⏳ Updating this draft…" }) : null,
+      el("div", { className: "row" },
+        q >= 0 ? el("button", { className: "btn soft", textContent: "Unschedule", onclick: (e) => setQueued(name, false, e.target) })
+               : el("button", { className: "btn primary", textContent: "Approve", onclick: (e) => setQueued(name, true, e.target) })),
+      details));
+}
+async function renderArchive() {
+  const box = $("#archList"); box.replaceChildren(el("div", { className: "empty", textContent: "Loading…" }));
+  const posts = await Promise.all(DIRS.map(n => getPost(n).catch(() => null)));
+  const arch = DIRS.filter((n, i) => posts[i] && (posts[i].published || !isRecent(n)));
+  box.replaceChildren();
+  if (!arch.length) return box.append(el("div", { className: "card empty", textContent: "Nothing archived yet." }));
+  const card = el("div", { className: "card" }); box.append(card);
+  const more = el("button", { className: "btn soft block", style: "margin-top:12px", textContent: "Show more" });
+  let shown = 0;
+  const page = () => {
+    for (const n of arch.slice(shown, shown + 15)) {
+      const p = POSTS.get(n), img = el("img", { alt: "" }); imgFor(n, img);
+      card.insertBefore(el("div", { className: "arch" }, img,
+        el("div", { className: "t" }, el("b", { textContent: p.headline }),
+          el("span", { className: "pill" + (p.published ? " ok" : ""), textContent: p.published ? "Posted" : "Not posted" }), " ",
+          el("span", { className: "muted small", textContent: niceDate(n) })),
+        el("button", { className: "btn danger", textContent: "Remove", onclick: () => deleteDraft(n, p.published) })), more);
+    }
+    shown += 15; more.classList.toggle("hidden", shown >= arch.length);
+  };
+  more.onclick = page; card.append(more); page();
+}
 async function setQueued(id, on, btn) {
   if (btn) btn.disabled = true;
   try {
-    const q = (await readQueue()).filter(x => x !== id);
-    if (on) q.push(id);
-    await commit([queueChange(q)], on ? `Approve ${id} for posting` : `Unapprove ${id}`);
-    toast(on ? `Added to the posting queue (#${q.length}). It goes out at ${postTimeText()}.` : "Removed from the posting queue.");
-    loadDrafts(); if (!$("#tab-queue").classList.contains("hidden")) loadQueue();
-  } catch (e) { toast("Couldn't update the queue: " + e.message, true); if (btn) btn.disabled = false; }
+    await loadQueue();
+    const q = QUEUE.filter(x => x !== id); if (on) q.push(id);
+    await commit([queueChange(q)], on ? `Approve ${id}` : `Unschedule ${id}`); QUEUE = q;
+    toast(on ? `Approved. It's #${q.length} in your schedule (posts at ${postTime()}).` : "Removed from your schedule.");
+    refreshCurrent();
+  } catch (e) { toast("Couldn't update: " + e.message, true); if (btn) btn.disabled = false; }
 }
-async function listAll(path) {
-  const out = [];
-  for (const it of await listDir(path)) { if (it.type === "dir") out.push(...await listAll(it.path)); else out.push(it.path); }
-  return out;
-}
+async function listAll(path) { const out = []; for (const it of await listDir(path)) { if (it.type === "dir") out.push(...await listAll(it.path)); else out.push(it.path); } return out; }
 async function deleteDraft(id, published) {
-  if (!confirm(published ? "Remove this post from your list? It stays on Instagram." : "Delete this draft? This can't be undone.")) return;
+  if (!confirm(published ? "Remove this from your archive? It stays on Instagram." : "Delete this draft? This can't be undone.")) return;
   try {
-    const paths = await listAll(`drafts/${id}`);
-    const q = await readQueue(), changes = paths.map(p => ({ path: p, delete: true }));
-    if (q.includes(id)) changes.push(queueChange(q.filter(x => x !== id)));
-    await commit(changes, `Delete draft ${id}`);
-    toast("Deleted."); loadDrafts();
+    const changes = (await listAll(`drafts/${id}`)).map(p => ({ path: p, delete: true }));
+    await loadQueue(); if (QUEUE.includes(id)) changes.push(queueChange(QUEUE.filter(x => x !== id)));
+    await commit(changes, `Delete ${id}`); POSTS.delete(id); toast("Deleted."); refreshCurrent();
   } catch (e) { toast("Couldn't delete: " + e.message, true); }
 }
-
-// ---------- queue ----------
-async function listDir(path) { try { return await gh(repo(`/contents/${path}?ref=${BRANCH}`)); } catch (e) { if (e.status === 404) return []; throw e; } }
-async function loadApproved() {
-  const box = $("#approvedList"); box.replaceChildren(el("div", { className: "empty", textContent: "Loading…" }));
-  await readSettings();
-  $("#queueWhen").textContent = `One goes out each day at ${postTimeText()}, in this order. Approve drafts from the Drafts tab.`;
-  const ids = await readQueue(), rows = [];
-  for (const id of ids) {
-    try { const post = await (await rawFile(`drafts/${id}/post.json`)).json(); if (!post.published) rows.push({ id, post }); } catch {}
-  }
-  box.replaceChildren();
-  if (!rows.length) return box.append(el("div", { className: "empty", textContent: SETTINGS.auto_publish
-    ? "Nothing approved. At post time the bot will post its newest draft automatically."
-    : "Nothing approved yet. Tap \u201cAdd to posting queue\u201d on a draft." }));
-  rows.forEach(({ id, post }, i) => {
-    const img = el("img", { className: "thumb", alt: "" });
-    rawFile(`drafts/${id}/image.jpg`).then(r => r.blob()).then(b => img.src = URL.createObjectURL(b)).catch(() => {});
-    box.append(el("div", { className: "item" }, img,
-      el("div", { className: "body" },
-        el("div", { className: "title", textContent: post.headline || id }),
-        el("div", { className: "meta" }, el("span", { className: "pill ok", textContent: i === 0 ? "Next" : `#${i + 1}` }), ` posts ${i === 0 ? "at the next " + postTimeText() : "in " + (i + 1) + " days"}`)),
-      el("button", { className: "btn danger", textContent: "Unqueue", onclick: (e) => setQueued(id, false, e.target) })));
-  });
+async function restyle(id, btn) {
+  btn.disabled = true;
+  try { await dispatch({ action: "restyle", draft: id }); toast("Trying a new design. It'll update here in about a minute."); }
+  catch (e) { toast("Couldn't start: " + e.message, true); btn.disabled = false; }
 }
-async function loadQueue() {
-  loadApproved();
-  const box = $("#queueList"); box.replaceChildren(el("div", { className: "empty", textContent: "Loading…" }));
-  try {
-    const items = (await listDir("inbox")).filter(x => x.name !== "used" && x.name.toLowerCase() !== "readme.md").sort((a, b) => a.name.localeCompare(b.name));
-    box.replaceChildren();
-    if (!items.length) return box.append(el("div", { className: "empty", textContent: "No requests waiting. The bot will research a topic for tomorrow's draft." }));
-    for (const [i, it] of items.entries()) {
-      let title = it.name, sub = "", kind = "file";
-      if (it.type === "dir") {
-        try { const r = await (await rawFile(`${it.path}/request.json`)).json();
-              title = r.topic || r.notes.slice(0, 60) || "Untitled"; kind = r.type === "shoutout" ? "Shoutout" : "Topic";
-              sub = `${r.files.length} attachment${r.files.length === 1 ? "" : "s"}${r.research ? " · + research" : ""} · ${new Date(r.created).toLocaleString()}`; }
-        catch { sub = "(still uploading)"; }
-      }
-      box.append(el("div", { className: "item" },
-        el("div", { className: "body" },
-          el("div", { className: "title", textContent: title }),
-          el("div", { className: "meta" }, el("span", { className: "pill", textContent: i === 0 ? "Next up" : `#${i + 1}` }), " ", kind, sub ? " · " + sub : "")),
-        el("button", { className: "btn danger", textContent: "Remove", onclick: () => removeItem(it) })));
-    }
-  } catch (e) { box.replaceChildren(el("div", { className: "empty", textContent: "Couldn't load: " + e.message })); }
-}
-async function removeItem(it) {
-  if (!confirm("Remove this from the queue?")) return;
-  try {
-    const paths = it.type === "dir" ? (await listDir(it.path)).map(f => f.path) : [it.path];
-    await commit(paths.map(p => ({ path: p, delete: true })), "Remove post request");
-    toast("Removed."); loadQueue();
-  } catch (e) { toast("Couldn't remove: " + e.message, true); }
-}
-$("#refreshQ").onclick = loadQueue;
-
-// ---------- drafts ----------
-async function loadRuns() {
-  try {
-    const r = await gh(repo(`/actions/workflows/${WORKFLOW}/runs?per_page=3`));
-    const active = r.workflow_runs.filter(x => x.status !== "completed");
-    const last = r.workflow_runs[0];
-    $("#runs").textContent = active.length ? "⏳ Bot is working… this page refreshes automatically."
-      : last ? `Last run: ${last.conclusion === "success" ? "✓ succeeded" : "✗ " + last.conclusion} · ${new Date(last.updated_at).toLocaleString()}` : "";
-    return active.length > 0;
-  } catch { return false; }
-}
-async function loadDrafts() {
-  const box = $("#draftList"); box.replaceChildren(el("div", { className: "card empty", textContent: "Loading…" }));
-  const busy = await loadRuns();
-  clearTimeout(loadDrafts.t); if (busy && !$("#tab-drafts").classList.contains("hidden")) loadDrafts.t = setTimeout(loadDrafts, 20000);
-  const queue = await readQueue(); await readSettings();
-  $("#genBtn").classList.toggle("hidden", SETTINGS.ai_drafts === false);
-  try {
-    const dirs = (await listDir("drafts")).filter(d => d.type === "dir").sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true })).slice(0, 8);
-    box.replaceChildren();
-    if (!dirs.length) return box.append(el("div", { className: "card empty", textContent: "No drafts yet." }));
-    for (const d of dirs) {
-      const card = el("div", { className: "card draft" }); box.append(card);
-      try {
-        const post = await (await rawFile(`${d.path}/post.json`)).json();
-        const img = el("img", { alt: post.headline });
-        rawFile(`${d.path}/image.jpg`).then(r => r.blob()).then(b => img.src = URL.createObjectURL(b)).catch(() => {});
-        const actions = el("div", { className: "row" }), qpos = queue.indexOf(d.name);
-        if (!post.published) actions.append(
-          el("button", { className: "btn primary", textContent: "Publish now", onclick: (e) => publish(d.name, e.target) }),
-          qpos >= 0
-            ? el("button", { className: "btn ok", textContent: "Remove from queue", onclick: (e) => setQueued(d.name, false, e.target) })
-            : el("button", { className: "btn secondary", textContent: "Add to posting queue", onclick: (e) => setQueued(d.name, true, e.target) }));
-        const del = el("div", { style: "display:flex;justify-content:space-between;gap:10px;margin-top:10px" },
-          post.published ? el("span") : el("button", { className: "btn ghost", textContent: "Shuffle design (free)", onclick: (e) => restyle(d.name, e.target) }),
-          el("button", { className: "btn danger", textContent: post.published ? "Remove from list" : "Delete draft", onclick: () => deleteDraft(d.name, post.published) }));
-        let undone = false;
-        try { undone = (await (await rawFile(`${d.path}/feedback.json`)).json()).some(f => !f.done); } catch {}
-        const pending = undone && busy, failed = undone && !busy;
-        card.append(...[
-          el("div", { className: "meta", style: "margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
-            el("span", { className: "pill" + (post.published || qpos >= 0 ? " ok" : ""), textContent: post.published ? "Published" : qpos >= 0 ? `Queued #${qpos + 1} · ${postTimeText()}` : "Draft" }),
-            `${d.name} · ${post.source === "public research" ? "researched: " + (post.topic || "") : "from your request"}`
-            + (post.revisions ? ` · revised ${post.revisions}×` : "")),
-          img,
-          post.design ? el("div", { className: "meta", style: "margin-top:6px", textContent: "Design: " + post.design }) : null,
-          el("pre", { textContent: post.full_caption }),
-          pending ? el("div", { className: "working", textContent: "⏳ Applying your feedback… the new version appears here in about 2–3 minutes." }) : null,
-          failed ? el("div", { className: "working", textContent: "⚠️ The last regenerate didn't finish. Try again, or rephrase your feedback." }) : null,
-          actions,
-          !post.published && !pending && SETTINGS.ai_drafts !== false ? feedbackPanel(d.name) : null,
-          del].filter(Boolean));
-      } catch { card.append(el("div", { className: "meta", textContent: d.name + ": couldn't load" })); }
-    }
-  } catch (e) { box.replaceChildren(el("div", { className: "card empty", textContent: "Couldn't load: " + e.message })); }
+async function publishNow(id, btn) {
+  if (!confirm("Post this to Instagram right now?")) return;
+  btn.disabled = true;
+  try { await dispatch({ action: "publish", draft: id }); toast("Posting now. It'll be live in about a minute."); }
+  catch (e) { toast("Couldn't post: " + e.message, true); btn.disabled = false; }
 }
 function feedbackPanel(id) {
   let scope = "design";
-  const ta = el("textarea", { placeholder: "Tell the bot what to change, e.g. \"Try a white background with gold accents and a bigger headline\" or \"Make it a numbered checklist\"" });
-  const seg = el("div", { className: "seg" },
-    el("button", { textContent: "Redo design", className: "on" }),
-    el("button", { textContent: "Rewrite text + design" }));
+  const ta = el("textarea", { placeholder: "Describe the change, e.g. “white background with gold accents” or “shorter, punchier caption”", style: "min-height:80px" });
+  const seg = el("div", { className: "seg" }, el("button", { textContent: "Redo design", className: "on" }), el("button", { textContent: "Text + design" }));
   [...seg.children].forEach((b, i) => b.onclick = () => { scope = i ? "text" : "design"; [...seg.children].forEach(x => x.classList.toggle("on", x === b)); });
   const remember = el("input", { type: "checkbox" });
-  const go = el("button", { className: "btn secondary", textContent: "Regenerate" });
-  go.onclick = () => sendFeedback(id, ta.value.trim(), scope, remember.checked, go);
-  return el("div", { className: "fb" },
-    el("label", { textContent: "Feedback for the bot", style: "margin-top:0" }), seg,
-    el("div", { style: "height:8px" }), ta,
-    el("label", { className: "check", style: "font-weight:400" }, remember, el("span", { textContent: "Remember this for all future posts (adds it to Style notes)" })),
-    el("div", { className: "row", style: "margin-top:10px" }, go));
+  const btn = el("button", { className: "btn pro", textContent: "Edit with Claude" });
+  btn.onclick = () => sendFeedback(id, ta.value.trim(), scope, remember.checked, btn);
+  return el("div", { style: "margin-top:14px" }, el("label", { className: "f", textContent: "Edit with Claude" }), seg, el("div", { style: "height:8px" }), ta,
+    el("label", { className: "check" }, remember, el("span", { textContent: "Remember this for future posts" })), el("div", { className: "row" }, btn));
 }
-async function readText(path) { try { return await (await rawFile(path)).text(); } catch (e) { if (e.status === 404) return ""; throw e; } }
-const enc = (t) => btoa(unescape(encodeURIComponent(t)));
 async function sendFeedback(id, text, scope, remember, btn) {
-  if (!text) return toast("Type what you'd like changed first.", true);
+  if (!text) return toast("Describe the change first.", true);
   btn.disabled = true;
   try {
     const path = `drafts/${id}/feedback.json`;
     let list = []; try { list = JSON.parse(await readText(path) || "[]"); } catch {}
     list.push({ text, scope, at: new Date().toISOString() });
     const changes = [{ path, base64: enc(JSON.stringify(list, null, 2)) }];
-    if (remember) {
-      const notes = await readText("style_notes.md");
-      changes.push({ path: "style_notes.md", base64: enc((notes.trim() ? notes.trimEnd() + "\n" : "") + "- " + text + "\n") });
-    }
-    await commit(changes, `Feedback on ${id}`);
-    await dispatch({ action: "revise", draft: id });
-    toast("Got it. Regenerating, check back in about 2–3 minutes.");
-    setTimeout(loadDrafts, 3000);
-  } catch (e) { toast("Couldn't send feedback: " + e.message, true); btn.disabled = false; }
+    if (remember) { const n = await readText("style_notes.md"); changes.push({ path: "style_notes.md", base64: enc((n.trim() ? n.trimEnd() + "\n" : "") + "- " + text + "\n") }); }
+    await commit(changes, `Feedback on ${id}`); await dispatch({ action: "revise", draft: id });
+    toast("Claude is updating it. Check back in about 2–3 minutes.");
+  } catch (e) { toast("Couldn't send: " + e.message, true); btn.disabled = false; }
 }
-async function loadSettings() {
+
+// ---------- schedule ----------
+async function renderSchedule() {
+  $$(".ptime").forEach(x => x.textContent = postTime());
+  await loadQueue();
+  const box = $("#approvedList"); box.replaceChildren(el("div", { className: "empty", textContent: "Loading…" }));
+  const rows = [];
+  for (const id of QUEUE) { try { const p = await getPost(id); if (!p.published) rows.push({ id, p }); } catch {} }
+  box.replaceChildren();
+  if (!rows.length) box.append(el("div", { className: "empty" }, el("div", { className: "big", textContent: "🗓️" }),
+    el("div", { style: "font-weight:700;color:var(--text)", textContent: "Nothing scheduled" }),
+    el("div", { className: "small", textContent: "Approve drafts to line them up here." }),
+    el("div", { className: "row", style: "justify-content:center" }, el("button", { className: "btn primary", textContent: "Go to Drafts", "data-go": "drafts" }))));
+  const startsTomorrow = new Date().getHours() >= SETTINGS.post_hour;
+  rows.forEach(({ id, p }, i) => {
+    const img = el("img", { alt: "" }); imgFor(id, img);
+    const when = new Date(); when.setDate(when.getDate() + i + (startsTomorrow ? 1 : 0));
+    box.append(el("div", { className: "arch" }, img,
+      el("div", { className: "t" }, el("b", { textContent: p.headline }),
+        el("span", { className: "pill ok", textContent: i === 0 ? "Next" : `#${i + 1}` }), " ",
+        el("span", { className: "muted small", textContent: `${when.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · ${postTime()}` })),
+      el("button", { className: "btn ghost", textContent: "Unschedule", onclick: (e) => setQueued(id, false, e.target) })));
+  });
+  const items = (await listDir("inbox")).filter(x => x.type === "dir" && x.name !== "used").sort((a, b) => a.name.localeCompare(b.name));
+  const reqs = [];
+  for (const it of items) { try { const r = await (await rawFile(`${it.path}/request.json`)).json(); if (r.type !== "manual") reqs.push({ it, r }); } catch {} }
+  $("#reqWrap").classList.toggle("hidden", !reqs.length);
+  $("#queueList").replaceChildren(...reqs.map(({ it, r }) => el("div", { className: "arch" },
+    el("div", { className: "t" }, el("b", { textContent: r.topic || (r.notes || "").slice(0, 60) || "Untitled" }),
+      el("span", { className: "muted small", textContent: `${r.type === "shoutout" ? "Shoutout" : "Topic"} · ${(r.files || []).length} file${(r.files || []).length === 1 ? "" : "s"}` })),
+    el("button", { className: "btn danger", textContent: "Remove", onclick: () => removeReq(it) }))));
+}
+async function removeReq(it) {
+  if (!confirm("Remove this request?")) return;
+  try { await commit((await listDir(it.path)).map(f => ({ path: f.path, delete: true })), "Remove request"); toast("Removed."); renderSchedule(); }
+  catch (e) { toast("Couldn't remove: " + e.message, true); }
+}
+
+// ---------- settings ----------
+async function renderSettings() {
   const sel = $("#postHour");
   if (!sel.options.length) for (let h = 0; h < 24; h++) sel.append(el("option", { value: h, textContent: fmtHour(h) }));
-  await readSettings();
+  await loadSettings();
   sel.value = SETTINGS.post_hour; $("#tz").value = SETTINGS.timezone; $("#autoPub").checked = !!SETTINGS.auto_publish;
-  $("#aiDrafts").checked = SETTINGS.ai_drafts !== false;
+  $("#aiDrafts").checked = isPro() && !!SETTINGS.ai_drafts; $("#aiDrafts").disabled = !isPro();
+  $("#aiDraftsRow").style.opacity = isPro() ? 1 : .55;
+  const pc = $("#planCard"); pc.replaceChildren(); pc.className = "card" + (isPro() ? "" : " procard");
+  pc.append(el("h2", {}, "Your plan: ", el("span", { className: "pill" + (isPro() ? " pro" : ""), textContent: isPro() ? "PRO" : "FREE" })),
+    el("p", { className: "muted small", style: "margin:6px 0 0", textContent: isPro()
+      ? "Claude researches, writes and designs posts for you."
+      : "Free: write posts yourself with unlimited designs and automatic posting. Pro adds Claude: research, writing, custom designs and edits." }),
+    isPro() ? null : el("div", { className: "row" }, el("button", { className: "btn pro", textContent: "Upgrade to Pro", onclick: upgrade })));
+  try { $("#styleNotes").value = await readText("style_notes.md"); } catch {}
 }
 $("#saveSettings").onclick = async (e) => {
   e.target.disabled = true;
   try {
-    SETTINGS = { post_hour: Number($("#postHour").value), timezone: $("#tz").value, auto_publish: $("#autoPub").checked, ai_drafts: $("#aiDrafts").checked };
-    await commit([{ path: "settings.json", base64: enc(JSON.stringify(SETTINGS, null, 2) + "\n") }], "Update posting schedule");
-    toast(`Saved. Posts go out daily at ${postTimeText()}${SETTINGS.auto_publish ? ", auto-posting when nothing is approved" : ""}.`);
+    await loadSettings();
+    SETTINGS = { ...SETTINGS, post_hour: Number($("#postHour").value), timezone: $("#tz").value, auto_publish: $("#autoPub").checked, ai_drafts: isPro() && $("#aiDrafts").checked };
+    await commit([{ path: "settings.json", base64: enc(JSON.stringify(SETTINGS, null, 2) + "\n") }], "Update settings");
+    toast(`Saved. Posts go out daily at ${postTime()}.`);
   } catch (err) { toast("Couldn't save: " + err.message, true); }
   e.target.disabled = false;
 };
-async function loadStyle() {
-  $("#styleNotes").value = "Loading…";
-  try { $("#styleNotes").value = await readText("style_notes.md"); } catch (e) { $("#styleNotes").value = ""; toast(e.message, true); }
-}
 $("#saveStyle").onclick = async (e) => {
   e.target.disabled = true;
-  try { await commit([{ path: "style_notes.md", base64: enc($("#styleNotes").value.trim() + "\n") }], "Update style notes"); toast("Style notes saved. They apply to every new post and redesign."); }
+  try { await commit([{ path: "style_notes.md", base64: enc($("#styleNotes").value.trim() + "\n") }], "Update style notes"); toast("Style notes saved."); }
   catch (err) { toast("Couldn't save: " + err.message, true); }
   e.target.disabled = false;
 };
 
-async function publish(id, btn) {
-  if (!confirm("Post this to Instagram now?")) return;
-  btn.disabled = true;
-  try { await dispatch({ action: "publish", draft: id }); toast("Publishing. It'll be live in about a minute."); setTimeout(loadDrafts, 4000); }
-  catch (e) { toast("Couldn't start publish: " + e.message, true); btn.disabled = false; }
-}
-$("#genBtn").onclick = async () => {
-  try { await dispatch({ action: "generate" }); toast("Generating the next post (queue first, else research)…"); setTimeout(loadDrafts, 4000); }
-  catch (e) { toast(e.message, true); }
-};
-$("#refreshD").onclick = loadDrafts;
-
-// ---------- self-update: refresh the cached page when a newer version is published ----------
+// ---------- self-update ----------
 $("#ver").textContent = VERSION;
 async function checkForUpdate() {
   try {
-    const html = await (await fetch(location.href.split("#")[0], { cache: "reload" })).text(); // also refreshes the browser's copy
+    const html = await (await fetch(location.href.split("#")[0], { cache: "reload" })).text();
     const live = (html.match(/const VERSION = "([^"]+)"/) || [])[1];
     if (live && live !== VERSION) $("#updateBar").classList.remove("hidden");
   } catch {}
@@ -668,7 +828,7 @@ async function checkForUpdate() {
 $("#updateBar").onclick = () => location.reload();
 if (location.protocol.startsWith("http")) {
   checkForUpdate();
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { checkForUpdate(); if (TOKEN && BRANCH) refreshCurrent(); } });
 }
 
 // ---------- start ----------
