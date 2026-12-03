@@ -139,6 +139,68 @@
   .toast.err { background: var(--danger); }
   #updateBar { position: fixed; top: 0; left: 0; right: 0; z-index: 30; background: var(--accent); color: var(--accent-ink); text-align: center; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; font-weight: 700; cursor: pointer; }
   .setup-steps { margin: 12px 0 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+
+  /* landing page */
+  .lp { max-width: 1040px; margin: 0 auto; }
+  .lp section { padding: 34px 4px; }
+  .lp-hero { display: grid; gap: 28px; align-items: center; padding-top: 18px !important; }
+  @media (min-width: 860px) { .lp-hero { grid-template-columns: 1.05fr 1fr; padding-top: 50px !important; } }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); padding: 6px 12px; border-radius: 99px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .eyebrow { color: var(--accent); } }
+  .lp h1 { font-size: clamp(36px, 7vw, 56px); line-height: 1.05; letter-spacing: -1.5px; margin: 16px 0 14px; font-weight: 800; }
+  .lp h1 span { color: var(--accent); }
+  .lp .lead { font-size: 18px; color: var(--muted); margin: 0; max-width: 520px; }
+  .lp .ctas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+  .lp .ctas .btn { padding: 15px 22px; font-size: 16px; }
+  .lp .fine { font-size: 13px; color: var(--faint); margin-top: 12px; }
+  .stack { position: relative; height: 420px; }
+  .stack img { position: absolute; width: 230px; border-radius: 16px; box-shadow: 0 20px 50px rgba(16,24,40,.22); }
+  .stack img:nth-child(1) { left: 6%; top: 40px; transform: rotate(-8deg); }
+  .stack img:nth-child(2) { left: 50%; top: 0; transform: translateX(-50%); z-index: 2; }
+  .stack img:nth-child(3) { right: 6%; top: 50px; transform: rotate(8deg); }
+  @media (max-width: 520px) { .stack { height: 330px; } .stack img { width: 168px; } }
+  .lp h2.big { font-size: 30px; letter-spacing: -.6px; margin: 0 0 6px; font-weight: 800; }
+  .lp .center { text-align: center; }
+  .lp .sub { color: var(--muted); margin: 0 auto 22px; max-width: 560px; }
+  .grid3 { display: grid; gap: 14px; }
+  @media (min-width: 720px) { .grid3 { grid-template-columns: repeat(3, 1fr); } }
+  .feat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+  .feat .ic { font-size: 26px; }
+  .feat b { display: block; margin: 8px 0 4px; font-size: 16px; }
+  .feat p { margin: 0; color: var(--muted); font-size: 14px; }
+  .step-n { width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 800; }
+  .probox { background: var(--brand); color: #fff; border-radius: 24px; padding: 30px 22px; }
+  .probox .sub, .probox p { color: #b9c6dd; }
+  .probox .feat { background: #ffffff10; border-color: #ffffff22; box-shadow: none; }
+  .probox .feat p { color: #c8d3e6; }
+  .plans { display: grid; gap: 14px; }
+  @media (min-width: 720px) { .plans { grid-template-columns: 1fr 1fr; } }
+  .plan { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+  .plan.hi { border: 2px solid var(--pro); }
+  .plan .price { font-size: 38px; font-weight: 800; letter-spacing: -1px; margin: 6px 0 2px; }
+  .plan ul { padding-left: 0; list-style: none; margin: 16px 0 0; font-size: 15px; }
+  .plan li { padding: 6px 0 6px 26px; position: relative; }
+  .plan li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 800; }
+  .faq details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+  .faq summary { font-weight: 700; cursor: pointer; }
+  .faq p { color: var(--muted); margin: 10px 0 0; font-size: 15px; }
+  .lp footer { border-top: 1px solid var(--line); padding: 26px 4px 40px; font-size: 13px; color: var(--faint); }
+  .lp footer a { color: var(--muted); }
+  .linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; font-size: inherit; }
+
+  dialog.dlg { border: 0; border-radius: 20px; padding: 0; max-width: 680px; width: calc(100% - 24px); background: var(--card); color: var(--text); }
+  dialog.dlg::backdrop { background: rgba(10,15,25,.55); }
+  .dlg .in { padding: 22px 22px 8px; max-height: 75vh; overflow: auto; font-size: 14px; }
+  .dlg h3 { margin: 18px 0 4px; font-size: 15px; }
+  .dlg p { margin: 0 0 8px; color: var(--muted); }
+  .dlg .bar { padding: 12px 22px 18px; border-top: 1px solid var(--line); text-align: right; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 99px; padding: 4px 6px 4px 12px; font-size: 13px; font-weight: 600; }
+  .chip button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 16px; }
+  details.quiet > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  details.quiet > summary::-webkit-details-marker { display: none; }
+  details.quiet > summary::after { content: "›"; color: var(--faint); font-size: 22px; transition: transform .2s; }
+  details.quiet[open] > summary::after { transform: rotate(90deg); }
 </style>
 </head>
 <body>
@@ -147,13 +209,92 @@
   <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#13C4A3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></div>
   <h1>Post Studio</h1>
   <div class="status hidden" id="status"><span class="dot" id="statusDot"></span><span id="statusText"></span></div>
+  <button class="btn soft hidden" id="hdrSignin" style="padding:9px 14px">Sign in</button>
 </header>
 
 <main>
-  <!-- ========== SETUP ========== -->
+  <!-- ========== LANDING (signed-out visitors) ========== -->
+  <div id="landing" class="lp hidden">
+    <section class="lp-hero">
+      <div>
+        <span class="eyebrow">Instagram marketing for mortgage pros</span>
+        <h1>Your social media, <span>on autopilot.</span></h1>
+        <p class="lead">Create polished, on-brand posts in minutes. Schedule a week or a month in one sitting, and Post Studio publishes them for you every day.</p>
+        <div class="ctas"><button class="btn primary getStarted">Get started free</button><a class="btn soft" href="#how">See how it works</a></div>
+        <p class="fine">Free plan · No credit card · Cancel anytime</p>
+      </div>
+      <div class="stack"><img src="assets/sample-1.jpg" alt="Example post: Helping first-time buyers get the keys"><img src="assets/sample-2.jpg" alt="Example post: Rental income can do the qualifying"><img src="assets/sample-3.jpg" alt="Example post: Clear to close in 9 days"></div>
+    </section>
+
+    <section id="how">
+      <div class="center"><h2 class="big">Set it and forget it</h2><p class="sub">Log in once a week or once a month, line up your posts, and you're done.</p></div>
+      <div class="grid3">
+        <div class="feat"><div class="step-n">1</div><b>Create</b><p>Type a headline and caption, or add a photo. Post Studio designs a polished graphic for you.</p></div>
+        <div class="feat"><div class="step-n">2</div><b>Schedule</b><p>Approve your posts and pick a time. Line up a week or a month at once.</p></div>
+        <div class="feat"><div class="step-n">3</div><b>Relax</b><p>One post goes out every day at your time, automatically. No reminders, no logging in.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="center"><span class="eyebrow">Free plan</span><h2 class="big" style="margin-top:12px">Everything you need to stay consistent</h2><p class="sub">Showing up every day builds trust. Post Studio makes it effortless.</p></div>
+      <div class="grid3">
+        <div class="feat"><div class="ic">🗓️</div><b>Automatic daily posting</b><p>Pick your posting time once. Approved posts publish on their own, one per day.</p></div>
+        <div class="feat"><div class="ic">🎨</div><b>Designs that stand out</b><p>Illustrated and photo layouts in eight color palettes. Shuffle for a new look in one tap.</p></div>
+        <div class="feat"><div class="ic">📸</div><b>Your photos, your brand</b><p>Add a listing, team or event photo. Your name, handle and disclaimer go on every post.</p></div>
+        <div class="feat"><div class="ic">📱</div><b>Runs from your phone</b><p>Create, approve and reschedule from anywhere. No software to install.</p></div>
+        <div class="feat"><div class="ic">🎉</div><b>Client shoutouts</b><p>Celebrate fast closings and milestones with ready-made celebration designs.</p></div>
+        <div class="feat"><div class="ic">🛡️</div><b>Brand guardrails</b><p>Block words and names you never want in a post, and add your standard disclaimer automatically.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="probox">
+        <div class="center"><span class="eyebrow" style="background:#ffffff22;color:#fff">Pro · coming soon</span>
+          <h2 class="big" style="margin-top:12px;color:#fff">Hands-free content, every single day</h2>
+          <p class="sub">Pro adds an AI marketing assistant that does the writing for you.</p></div>
+        <div class="grid3">
+          <div class="feat"><div class="ic">📰</div><b>Writes from industry news</b><p>Researches public news and data from sources like FHFA, Fannie Mae and FHA, and turns it into posts.</p></div>
+          <div class="feat"><div class="ic">⚡</div><b>New posts automatically</b><p>A fresh, on-brand draft every day, written and designed for you.</p></div>
+          <div class="feat"><div class="ic">⏰</div><b>Fully hands-off posting</b><p>Posts daily on your schedule without any input from you, unless you tell it otherwise.</p></div>
+          <div class="feat"><div class="ic">✏️</div><b>Edit by describing it</b><p>“Make it shorter” or “use a white background”. Pro redoes the post for you.</p></div>
+          <div class="feat"><div class="ic">📎</div><b>Works from your files</b><p>Drop in a flyer or guideline PDF and get a post that explains it.</p></div>
+          <div class="feat"><div class="ic">✨</div><b>One-of-a-kind designs</b><p>Custom layouts made for each post, not just templates.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="center"><h2 class="big">Simple pricing</h2><p class="sub">Start free. Upgrade when you want Pro to do the writing.</p></div>
+      <div class="plans">
+        <div class="plan"><b>Free</b><div class="price">$0</div><div class="muted small">Forever</div>
+          <ul><li>Unlimited posts you write</li><li>Automatic daily posting</li><li>Illustrated & photo designs</li><li>Scheduling & approvals on your phone</li><li>Brand guardrails & disclaimers</li></ul>
+          <div class="row"><button class="btn primary getStarted">Get started free</button></div></div>
+        <div class="plan hi"><b>Pro</b> <span class="pill pro">Coming soon</span><div class="price" id="lpProPrice">Soon</div><div class="muted small">Everything in Free, plus:</div>
+          <ul><li>Posts written from industry news & data</li><li>A new post every day, automatically</li><li>Fully hands-off daily posting</li><li>Edit any post by describing the change</li><li>Custom one-of-a-kind designs</li></ul>
+          <div class="row"><button class="btn pro waitlist">Join the waitlist</button></div></div>
+      </div>
+    </section>
+
+    <section class="faq">
+      <div class="center"><h2 class="big">Questions</h2></div>
+      <details><summary>Is the free plan really free?</summary><p>Yes. Writing your own posts, the designs, scheduling and automatic posting are all free, with no trial period.</p></details>
+      <details><summary>Which social networks does it post to?</summary><p>Instagram (Business or Creator accounts) today. More networks are on the roadmap.</p></details>
+      <details><summary>Will it keep my posts compliant?</summary><p>Post Studio includes optional tools that help, like automatic disclaimers, licensing details and blocked words. But you're always responsible for what you approve, so review every post and follow your state's rules and your company's policies. See the <button class="linkbtn openTerms">Terms & disclaimer</button>.</p></details>
+      <details><summary>Do I have to approve every post?</summary><p>On the free plan, you approve each post you write. With Pro you can let it post on its own, or keep approving. Your choice.</p></details>
+      <details><summary>Can I cancel Pro anytime?</summary><p>Yes. You'll keep everything in the free plan.</p></details>
+    </section>
+
+    <footer>
+      <p>Post Studio is a social media scheduling and design tool. It doesn't provide legal, compliance or lending advice and isn't affiliated with any mortgage lender. Users are responsible for reviewing their posts and complying with all laws and regulations that apply to them. <button class="linkbtn openTerms">Terms & disclaimer</button></p>
+      <p>© <span id="yr"></span> Post Studio</p>
+    </footer>
+  </div>
+
+  <!-- ========== SIGN IN ========== -->
   <section id="setup" class="hidden">
-    <div class="page-title">Welcome</div>
-    <p class="page-sub">Connect Post Studio to your bot once. After that, this phone stays signed in.</p>
+    <button class="btn ghost" id="backToLanding" style="padding-left:0">← Back</button>
+    <div class="page-title">Sign in</div>
+    <p class="page-sub">Connect Post Studio to your account once. After that, this device stays signed in.</p>
     <div class="card">
       <label class="f" for="repoIn">Bot repository <span class="hint">owner/name</span></label>
       <input id="repoIn" type="text" placeholder="your-github-name/ig-post-bot" autocomplete="off" autocapitalize="off">
@@ -164,6 +305,7 @@
         <li>Give it Contents and Actions: Read and write.</li>
         <li>It's stored only in this browser. Don't sign in on shared devices.</li>
       </ol>
+      <label class="check"><input type="checkbox" id="agree"><span>I agree to the <button class="linkbtn openTerms">Terms & disclaimer</button>, and I understand I'm responsible for reviewing and approving everything that's posted.</span></label>
       <div class="row"><button class="btn primary" id="connect">Connect</button></div>
     </div>
   </section>
@@ -316,10 +458,31 @@
       <textarea id="styleNotes" placeholder="- Prefer bold, high-contrast designs&#10;- Keep captions short and punchy"></textarea>
       <div class="row"><button class="btn soft" id="saveStyle">Save style notes</button></div>
     </div>
+    <details class="card quiet" id="compCard">
+      <summary><span><b style="font-size:17px">Compliance helper</b> <span class="hint">optional</span></span></summary>
+      <p class="muted small" style="margin:10px 0 0">For licensed loan officers. Adds your licensing details to every post, and makes Claude-written posts (Pro) follow stricter advertising rules for the states you choose.</p>
+      <label class="check"><input type="checkbox" id="cOn"><span><b>Turn on compliance helper</b></span></label>
+      <label class="f" for="cState">States you're licensed in</label>
+      <select id="cState"><option value="">Add a state…</option></select>
+      <div class="chips" id="cChips"></div>
+      <div style="display:flex;gap:10px">
+        <div style="flex:1"><label class="f" for="cNmls">Your NMLS ID</label><input id="cNmls" type="text" inputmode="numeric" placeholder="1234567"></div>
+        <div style="flex:1"><label class="f" for="cCoNmls">Company NMLS ID</label><input id="cCoNmls" type="text" inputmode="numeric" placeholder="7654321"></div>
+      </div>
+      <label class="f" for="cCo">Company name</label>
+      <input id="cCo" type="text" placeholder="Your company's legal name">
+      <label class="check"><input type="checkbox" id="cEho" checked><span>Add “Equal Housing Opportunity”</span></label>
+      <label class="f" for="cDisc">Extra disclosure text <span class="hint">added to every caption, e.g. state license numbers or wording your compliance team requires</span></label>
+      <textarea id="cDisc" style="min-height:80px"></textarea>
+      <p class="muted small">This helps but doesn't guarantee compliance. Have your compliance team review, and approve each post yourself.</p>
+      <div class="row"><button class="btn soft" id="saveComp">Save</button></div>
+    </details>
+
     <div class="card">
       <h2>Account</h2>
       <p class="muted small" style="margin:2px 0 0">Connected to <b id="repoName"></b></p>
       <div class="row"><button class="btn soft" id="signout">Sign out of this device</button></div>
+      <p class="small" style="margin:12px 0 0"><button class="linkbtn openTerms">Terms & disclaimer</button></p>
     </div>
     <p class="muted small" style="text-align:center">Post Studio · version <span id="ver"></span></p>
   </section>
@@ -333,10 +496,40 @@
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
 
+<dialog class="dlg" id="termsDlg">
+  <div class="in">
+    <h2>Terms &amp; disclaimer</h2>
+    <p class="small">Last updated December 2026. By using Post Studio you agree to these terms.</p>
+    <h3>1. A tool, not advice</h3>
+    <p>Post Studio is software for creating, scheduling and publishing social media posts. It does not provide legal, regulatory, compliance, lending or financial advice. Nothing it produces is a recommendation or an offer to lend.</p>
+    <h3>2. You're responsible for your posts</h3>
+    <p>You review and approve what is published from your account, including posts written or designed automatically. You're solely responsible for making sure your posts comply with all laws, regulations and rules that apply to you. That includes federal rules (such as the SAFE Act, TILA/Regulation Z, the Mortgage Acts and Practices Advertising Rule, UDAAP and fair lending laws), state licensing and advertising rules, NMLS requirements, your employer's or company's policies, and the terms of each social network.</p>
+    <h3>3. Automated content may be wrong</h3>
+    <p>Posts written or researched automatically may contain errors, outdated information or omissions. Verify facts, figures and program details before you approve or publish a post.</p>
+    <h3>4. Compliance tools aren't a guarantee</h3>
+    <p>Optional features such as the compliance helper, disclaimers and blocked words are conveniences. They don't guarantee that any post complies with federal or state requirements, and they don't replace review by you or your compliance team.</p>
+    <h3>5. Your content and accounts</h3>
+    <p>You confirm you have the right to use any text, photos, logos or other material you add, and that you won't post confidential or borrower information. You're responsible for your connected accounts and for keeping your sign-in details secure.</p>
+    <h3>6. Third-party services</h3>
+    <p>Post Studio relies on third-party services (for example Instagram/Meta and hosting providers). We're not responsible for their outages, changes or actions on your accounts, including posts that fail to publish or are removed.</p>
+    <h3>7. No warranty</h3>
+    <p>Post Studio is provided “as is” and “as available”, without warranties of any kind, including fitness for a particular purpose, accuracy or uninterrupted service.</p>
+    <h3>8. Limitation of liability</h3>
+    <p>To the fullest extent permitted by law, Post Studio and its owners won't be liable for any indirect, incidental, special, consequential or punitive damages, or for regulatory fines, penalties, lost business or lost profits, arising from your use of the service or any content posted from your account. Our total liability for any claim is limited to the amount you paid for Post Studio in the 12 months before the claim, or $100 if you haven't paid anything.</p>
+    <h3>9. Indemnification</h3>
+    <p>You agree to defend and hold harmless Post Studio and its owners from claims, fines or losses arising from your posts, your use of the service, or your violation of these terms or any law.</p>
+    <h3>10. Independence</h3>
+    <p>Post Studio is an independent product. It isn't affiliated with, sponsored by or endorsed by any mortgage lender, and posts must not suggest otherwise.</p>
+    <h3>11. Changes</h3>
+    <p>We may update these terms. Continuing to use Post Studio after an update means you accept the new terms.</p>
+  </div>
+  <div class="bar"><button class="btn dark" id="termsClose">Close</button></div>
+</dialog>
+
 <div id="toast" class="toast hidden"></div>
 
 <script>
-const VERSION = "2026-12-03.1"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-03.2"; // bump on every change so open copies know to refresh
 const WORKFLOW = "daily-post.yml";
 const API = "https://api.github.com";
 const ACTIVE_DAYS = 14; // drafts older than this (or already posted) move to the Archive
@@ -352,6 +545,9 @@ let SETTINGS = { post_hour: 9, timezone: "America/New_York", auto_publish: false
 let NEVER = [], QUEUE = [], DIRS = [];
 const POSTS = new Map(), IMGS = new Map();
 const isPro = () => SETTINGS.plan === "pro";
+const CONTACT_EMAIL = ""; // set to a business email to turn on "Get started" and "Join the waitlist" requests
+const TERMS_VERSION = "2026-12";
+const STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
 
 // ---------- helpers ----------
 function toast(msg, err = false) {
@@ -479,11 +675,35 @@ $$("nav.tabs button").forEach(b => b.onclick = () => go(b.dataset.tab));
 document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); go(g.dataset.go, { archive: !!g.dataset.archive }); } });
 $$(".upgrade").forEach(b => b.onclick = upgrade);
 
-// ---------- setup ----------
+// ---------- landing + sign in ----------
+$("#yr").textContent = new Date().getFullYear();
+function showLanding() {
+  $$(".tab").forEach(s => s.classList.add("hidden")); $("#tabs").classList.add("hidden"); $("#setup").classList.add("hidden");
+  $("#landing").classList.remove("hidden"); $("#hdrSignin").classList.remove("hidden");
+  document.querySelector("main").style.maxWidth = "1040px"; window.scrollTo(0, 0);
+}
+function showSetup() {
+  $$(".tab").forEach(s => s.classList.add("hidden")); $("#tabs").classList.add("hidden"); $("#landing").classList.add("hidden");
+  $("#hdrSignin").classList.add("hidden"); $("#setup").classList.remove("hidden");
+  document.querySelector("main").style.maxWidth = ""; $("#repoIn").value = REPO || "";
+  $("#agree").checked = store.get("ps_terms") === TERMS_VERSION; window.scrollTo(0, 0);
+}
+function request(kind) {
+  if (!CONTACT_EMAIL) return toast("Sign-ups open soon. Already have an account? Tap Sign in.");
+  location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(kind === "pro" ? "Post Studio Pro waitlist" : "Post Studio: get started")}`;
+}
+$$(".getStarted").forEach(b => b.onclick = () => request("free"));
+$$(".waitlist").forEach(b => b.onclick = () => request("pro"));
+$("#hdrSignin").onclick = showSetup;
+$("#backToLanding").onclick = showLanding;
+document.addEventListener("click", (e) => { if (e.target.closest(".openTerms")) { e.preventDefault(); $("#termsDlg").showModal(); } });
+$("#termsClose").onclick = () => $("#termsDlg").close();
+
 async function connect() {
   try {
     const info = await gh(repo("")); BRANCH = info.default_branch;
-    $("#setup").classList.add("hidden"); $("#tabs").classList.remove("hidden");
+    $("#setup").classList.add("hidden"); $("#landing").classList.add("hidden"); $("#hdrSignin").classList.add("hidden"); $("#tabs").classList.remove("hidden");
+    document.querySelector("main").style.maxWidth = "";
     $("#repoName").textContent = REPO;
     if (!info.private) toast("Heads up: this repository is public. Make it private in GitHub settings.", true);
     await Promise.all([loadSettings(), loadQueue(), loadDirs()]);
@@ -491,14 +711,15 @@ async function connect() {
     go("home");
   } catch (e) { showSetup(); toast(e.status === 404 || e.status === 401 ? "Couldn't access that repository. Check the name and token." : e.message, true); }
 }
-function showSetup() { $$(".tab").forEach(s => s.classList.add("hidden")); $("#tabs").classList.add("hidden"); $("#setup").classList.remove("hidden"); $("#repoIn").value = REPO || ""; }
 $("#connect").onclick = () => {
+  if (!$("#agree").checked) return toast("Please read and agree to the Terms & disclaimer first.", true);
+  store.set("ps_terms", TERMS_VERSION);
   REPO = $("#repoIn").value.trim().replace(/^https?:\/\/github.com\//, "").replace(/\/$/, "");
   TOKEN = $("#tokenIn").value.trim();
   if (!REPO.includes("/") || !TOKEN) return toast("Enter owner/name and a token.", true);
   store.set("ps_repo", REPO); store.set("ps_token", TOKEN); connect();
 };
-$("#signout").onclick = () => { if (!confirm("Sign out of Post Studio on this device?")) return; store.del("ps_token"); TOKEN = null; $("#tokenIn").value = ""; showSetup(); };
+$("#signout").onclick = () => { if (!confirm("Sign out of Post Studio on this device?")) return; store.del("ps_token"); TOKEN = null; $("#tokenIn").value = ""; showLanding(); };
 
 // ---------- home ----------
 async function renderHome() {
@@ -798,7 +1019,31 @@ async function renderSettings() {
       : "Free: write posts yourself with unlimited designs and automatic posting. Pro adds Claude: research, writing, custom designs and edits." }),
     isPro() ? null : el("div", { className: "row" }, el("button", { className: "btn pro", textContent: "Upgrade to Pro", onclick: upgrade })));
   try { $("#styleNotes").value = await readText("style_notes.md"); } catch {}
+  const c = SETTINGS.compliance || {};
+  CSTATES = [...(c.states || [])];
+  $("#cOn").checked = !!c.enabled; $("#cNmls").value = c.nmls_id || ""; $("#cCoNmls").value = c.company_nmls || "";
+  $("#cCo").value = c.company || ""; $("#cEho").checked = c.equal_housing !== false; $("#cDisc").value = c.disclosures || "";
+  renderChips();
 }
+let CSTATES = [];
+STATES.forEach(st => $("#cState").append(el("option", { value: st, textContent: st })));
+$("#cState").onchange = (e) => { const v = e.target.value; if (v && !CSTATES.includes(v)) CSTATES.push(v); e.target.value = ""; renderChips(); };
+function renderChips() {
+  $("#cChips").replaceChildren(...CSTATES.map(st => el("span", { className: "chip" }, st,
+    el("button", { textContent: "×", title: "Remove", onclick: () => { CSTATES = CSTATES.filter(x => x !== st); renderChips(); } }))));
+}
+$("#saveComp").onclick = async (e) => {
+  if ($("#cOn").checked && !$("#cNmls").value.trim()) return toast("Add your NMLS ID to turn on the compliance helper.", true);
+  e.target.disabled = true;
+  try {
+    await loadSettings();
+    SETTINGS = { ...SETTINGS, compliance: { enabled: $("#cOn").checked, states: CSTATES, nmls_id: $("#cNmls").value.trim(), company: $("#cCo").value.trim(),
+      company_nmls: $("#cCoNmls").value.trim(), equal_housing: $("#cEho").checked, disclosures: $("#cDisc").value.trim() } };
+    await commit([{ path: "settings.json", base64: enc(JSON.stringify(SETTINGS, null, 2) + "\n") }], "Update compliance helper");
+    toast($("#cOn").checked ? "Compliance helper is on. It applies to new posts." : "Saved.");
+  } catch (err) { toast("Couldn't save: " + err.message, true); }
+  e.target.disabled = false;
+};
 $("#saveSettings").onclick = async (e) => {
   e.target.disabled = true;
   try {
@@ -832,7 +1077,7 @@ if (location.protocol.startsWith("http")) {
 }
 
 // ---------- start ----------
-if (REPO && TOKEN) connect(); else showSetup();
+if (REPO && TOKEN) connect(); else showLanding();
 </script>
 </body>
 </html>
