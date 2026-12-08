@@ -5,32 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Post Studio">
-<meta name="theme-color" content="#0B2545">
-<title>Post Studio</title>
+<meta name="apple-mobile-web-app-title" content="LendLoom">
+<meta name="theme-color" content="#22295A">
+<title>LendLoom</title>
+<link rel="icon" type="image/svg+xml" href="assets/lendloom-icon.svg">
+<link rel="apple-touch-icon" href="assets/lendloom-icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #f5f6f8; --card: #ffffff; --text: #101828; --muted: #667085; --faint: #98a2b3; --line: #e6e8ec;
-    --brand: #0B2545; --accent: #13C4A3; --accent-ink: #053b31; --accent-soft: #e3f8f3;
-    --danger: #d92d20; --warn-bg: #fff8e6; --pro: #7a5af8; --pro-soft: #f1edff;
+    --brand: #22295A; --accent: #2BB3A3; --accent-ink: #0a3b35; --accent-soft: #e2f5f2; --gold: #F2A93B;
+    --danger: #d92d20; --warn-bg: #fff8e6; --pro: #F2A93B; --pro-ink: #22295A; --pro-text: #8a5300; --pro-soft: #fdf0d9;
     --radius: 18px; --shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 16px rgba(16,24,40,.06);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #0b111b; --card: #141c28; --text: #eef2f7; --muted: #98a2b3; --faint: #667085; --line: #243041;
-      --accent-soft: #0f2f2a; --warn-bg: #2b2410; --pro-soft: #241d45; --shadow: none;
+      --accent-soft: #0f2f2a; --warn-bg: #2b2410; --pro-soft: #3a2c12; --pro-text: #F2A93B; --shadow: none;
     }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   button, input, textarea, select { font: inherit; color: inherit; }
   .hidden { display: none !important; }
 
   header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px);
     padding: calc(12px + env(safe-area-inset-top)) 20px 10px; display: flex; align-items: center; gap: 10px; }
-  .logo { width: 30px; height: 30px; border-radius: 9px; background: var(--brand); display: grid; place-items: center; }
+  .brandmark { color: var(--brand); display: grid; place-items: center; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brandmark { color: #FBF7F0; } }
+  .wm { font-weight: 800; letter-spacing: -.03em; }
   header h1 { font-size: 19px; margin: 0; flex: 1; font-weight: 800; letter-spacing: -.2px; }
   .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
@@ -81,7 +85,7 @@
   .btn.soft { background: var(--bg); border: 1px solid var(--line); color: var(--text); }
   .btn.ghost { background: transparent; color: var(--muted); padding: 8px 10px; font-weight: 600; font-size: 14px; }
   .btn.danger { background: transparent; color: var(--danger); padding: 8px 10px; font-weight: 600; font-size: 14px; }
-  .btn.pro { background: var(--pro); color: #fff; }
+  .btn.pro { background: var(--pro); color: var(--pro-ink); }
   .btn.block { width: 100%; }
   .btn:disabled { opacity: .5; cursor: wait; }
   .row { display: flex; gap: 10px; margin-top: 16px; }
@@ -99,7 +103,7 @@
   .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
   .pill.ok { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pill.ok { color: var(--accent); } }
-  .pill.pro { background: var(--pro-soft); color: var(--pro); border-color: transparent; }
+  .pill.pro { background: var(--pro-soft); color: var(--pro-text); border-color: transparent; }
 
   .hero { background: var(--brand); color: #fff; border: 0; }
   .hero .muted { color: #b9c6dd; }
@@ -133,9 +137,9 @@
 
   .procard { background: linear-gradient(135deg, var(--pro-soft), var(--card)); border: 1px solid color-mix(in srgb, var(--pro) 30%, var(--line)); }
   .procard ul { margin: 10px 0 0; padding-left: 20px; font-size: 14px; }
-  svg.nest { width: 20px; height: 20px; vertical-align: -5px; flex: none; }
-  svg.nest.lg { width: 44px; height: 44px; }
-  svg.nest.xl { width: 64px; height: 64px; }
+  svg.juno { width: 20px; height: 20px; vertical-align: -5px; flex: none; }
+  svg.juno.lg { width: 44px; height: 44px; }
+  svg.juno.xl { width: 64px; height: 64px; }
   .lock { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 12px; background: var(--pro-soft); font-size: 14px; margin-top: 12px; cursor: pointer; }
 
   .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--brand); color: #fff; padding: 12px 18px; border-radius: 12px; box-shadow: 0 8px 30px #0005; max-width: calc(100% - 32px); z-index: 20; font-size: 14px; }
@@ -207,18 +211,11 @@
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="nestIcon" viewBox="0 0 64 64">
-  <defs><linearGradient id="nestG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b7bff"/><stop offset="1" stop-color="#5b3fd9"/></linearGradient></defs>
-  <rect width="64" height="64" rx="18" fill="url(#nestG)"/>
-  <path d="M20 33 L32 22 L44 33 V43 H20 Z" fill="#fff"/><rect x="29" y="35" width="6" height="8" rx="1.5" fill="#7a5af8"/>
-  <path d="M11 41 C 17 55, 47 55, 53 41" fill="none" stroke="#ffd9a8" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M15 45 C 24 51, 40 51, 49 45" fill="none" stroke="#f3b778" stroke-width="3" stroke-linecap="round"/>
-  <path d="M49 10 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#fff"/>
-</symbol></svg>
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="junoIcon" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#2BB3A3"/><path d="M32 12l5 13.2L50 30l-13 4.8L32 48l-5-13.2L14 30l13-4.8z" fill="#F2A93B"/><circle cx="47" cy="15" r="3.2" fill="#FBF7F0"/></symbol></svg>
 <div id="updateBar" class="hidden">Update available. Tap to refresh.</div>
 <header>
-  <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#13C4A3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></div>
-  <h1>Post Studio</h1>
+  <div class="brandmark"><svg width="34" height="34" viewBox="0 0 120 120" aria-hidden="true"><path d="M20 51 L60 17 L100 51" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><rect x="27" y="67" width="17" height="38" rx="3.5" fill="#2BB3A3"/><rect x="27" y="88" width="66" height="17" rx="3.5" fill="#2BB3A3"/><rect x="27" y="47" width="66" height="17" rx="3.5" fill="#F2A93B"/><rect x="76" y="47" width="17" height="38" rx="3.5" fill="#F2A93B"/><circle cx="60" cy="71" r="6.8" fill="currentColor"/><path d="M56.3 73 L63.7 73 L65.8 87 Q66.1 89 64.1 89 L55.9 89 Q53.9 89 54.2 87 Z" fill="currentColor"/></svg></div>
+  <h1><span class="wm"><span style="color:#2BB3A3">L</span>end<span style="color:#F2A93B">L</span>oom</span></h1>
   <div class="status hidden" id="status"><span class="dot" id="statusDot"></span><span id="statusText"></span></div>
   <button class="btn soft hidden" id="hdrSignin" style="padding:9px 14px">Sign in</button>
 </header>
@@ -230,7 +227,7 @@
       <div>
         <span class="eyebrow">Instagram marketing for mortgage pros</span>
         <h1>Your social media, <span>on autopilot.</span></h1>
-        <p class="lead">Create polished, on-brand posts in minutes. Schedule a week or a month in one sitting, and Post Studio publishes them for you every day.</p>
+        <p class="lead">Create polished, on-brand posts in minutes. Schedule a week or a month in one sitting, and LendLoom publishes them for you every day.</p>
         <div class="ctas"><button class="btn primary getStarted">Get started free</button><a class="btn soft" href="#how">See how it works</a></div>
         <p class="fine">Free plan · No credit card · Cancel anytime</p>
       </div>
@@ -240,14 +237,14 @@
     <section id="how">
       <div class="center"><h2 class="big">Set it and forget it</h2><p class="sub">Log in once a week or once a month, line up your posts, and you're done.</p></div>
       <div class="grid3">
-        <div class="feat"><div class="step-n">1</div><b>Create</b><p>Type a headline and caption, or add a photo. Post Studio designs a polished graphic for you.</p></div>
+        <div class="feat"><div class="step-n">1</div><b>Create</b><p>Type a headline and caption, or add a photo. LendLoom designs a polished graphic for you.</p></div>
         <div class="feat"><div class="step-n">2</div><b>Schedule</b><p>Approve your posts and pick a time. Line up a week or a month at once.</p></div>
         <div class="feat"><div class="step-n">3</div><b>Relax</b><p>One post goes out every day at your time, automatically. No reminders, no logging in.</p></div>
       </div>
     </section>
 
     <section>
-      <div class="center"><span class="eyebrow">Free plan</span><h2 class="big" style="margin-top:12px">Everything you need to stay consistent</h2><p class="sub">Showing up every day builds trust. Post Studio makes it effortless.</p></div>
+      <div class="center"><span class="eyebrow">Free plan</span><h2 class="big" style="margin-top:12px">Everything you need to stay consistent</h2><p class="sub">Showing up every day builds trust. LendLoom makes it effortless.</p></div>
       <div class="grid3">
         <div class="feat"><div class="ic">🗓️</div><b>Automatic daily posting</b><p>Pick your posting time once. Approved posts publish on their own, one per day.</p></div>
         <div class="feat"><div class="ic">🎨</div><b>Designs that stand out</b><p>Illustrated and photo layouts in eight color palettes. Shuffle for a new look in one tap.</p></div>
@@ -260,14 +257,14 @@
 
     <section>
       <div class="probox">
-        <div class="center"><svg class="nest xl" aria-hidden="true"><use href="#nestIcon"/></svg><br><span class="eyebrow" style="background:#ffffff22;color:#fff;margin-top:12px">Pro · coming soon</span>
-          <h2 class="big" style="margin-top:12px;color:#fff">Meet Nest, your AI marketing assistant</h2>
-          <p class="sub">Nest writes, designs and posts for you, every single day. It's like having a marketing coordinator who never takes a day off.</p></div>
+        <div class="center"><svg class="juno xl" aria-hidden="true"><use href="#junoIcon"/></svg><br><span class="eyebrow" style="background:#ffffff22;color:#fff;margin-top:12px">Pro · coming soon</span>
+          <h2 class="big" style="margin-top:12px;color:#fff">Meet Juno, your AI marketing assistant</h2>
+          <p class="sub">Juno writes, designs and posts for you, every single day. It's like having a marketing coordinator who never takes a day off.</p></div>
         <div class="grid3">
           <div class="feat"><div class="ic">📰</div><b>Writes from industry news</b><p>Researches public news and data from sources like FHFA, Fannie Mae and FHA, and turns it into posts.</p></div>
           <div class="feat"><div class="ic">⚡</div><b>New posts automatically</b><p>A fresh, on-brand draft every day, written and designed for you.</p></div>
           <div class="feat"><div class="ic">⏰</div><b>Fully hands-off posting</b><p>Posts daily on your schedule without any input from you, unless you tell it otherwise.</p></div>
-          <div class="feat"><div class="ic">✏️</div><b>Just ask Nest</b><p>“Make it shorter” or “use a white background”. Nest redoes the post for you.</p></div>
+          <div class="feat"><div class="ic">✏️</div><b>Just ask Juno</b><p>“Make it shorter” or “use a white background”. Juno redoes the post for you.</p></div>
           <div class="feat"><div class="ic">📎</div><b>Works from your files</b><p>Drop in a flyer or guideline PDF and get a post that explains it.</p></div>
           <div class="feat"><div class="ic">✨</div><b>One-of-a-kind designs</b><p>Custom layouts made for each post, not just templates.</p></div>
         </div>
@@ -275,12 +272,12 @@
     </section>
 
     <section>
-      <div class="center"><h2 class="big">Simple pricing</h2><p class="sub">Start free. Upgrade when you want Nest to do the writing.</p></div>
+      <div class="center"><h2 class="big">Simple pricing</h2><p class="sub">Start free. Upgrade when you want Juno to do the writing.</p></div>
       <div class="plans">
         <div class="plan"><b>Free</b><div class="price">$0</div><div class="muted small">Forever</div>
           <ul><li>Unlimited posts you write</li><li>Automatic daily posting</li><li>Illustrated & photo designs</li><li>Scheduling & approvals on your phone</li><li>Brand guardrails & disclaimers</li></ul>
           <div class="row"><button class="btn primary getStarted">Get started free</button></div></div>
-        <div class="plan hi"><b>Pro with Nest</b> <svg class="nest" aria-hidden="true"><use href="#nestIcon"/></svg> <span class="pill pro">Coming soon</span><div class="price" id="lpProPrice">Soon</div><div class="muted small">Everything in Free, plus your AI assistant:</div>
+        <div class="plan hi"><b>Pro with Juno</b> <svg class="juno" aria-hidden="true"><use href="#junoIcon"/></svg> <span class="pill pro">Coming soon</span><div class="price" id="lpProPrice">Soon</div><div class="muted small">Everything in Free, plus your AI assistant:</div>
           <ul><li>Posts written from industry news & data</li><li>A new post every day, automatically</li><li>Fully hands-off daily posting</li><li>Edit any post by describing the change</li><li>Custom one-of-a-kind designs</li></ul>
           <div class="row"><button class="btn pro waitlist">Join the waitlist</button></div></div>
       </div>
@@ -290,15 +287,15 @@
       <div class="center"><h2 class="big">Questions</h2></div>
       <details><summary>Is the free plan really free?</summary><p>Yes. Writing your own posts, the designs, scheduling and automatic posting are all free, with no trial period.</p></details>
       <details><summary>Which social networks does it post to?</summary><p>Instagram (Business or Creator accounts) today. More networks are on the roadmap.</p></details>
-      <details><summary>Will it keep my posts compliant?</summary><p>Post Studio includes optional tools that help, like automatic disclaimers, licensing details and blocked words. But you're always responsible for what you approve, so review every post and follow your state's rules and your company's policies. See the <button class="linkbtn openTerms">Terms & disclaimer</button>.</p></details>
-      <details><summary>What is Nest?</summary><p>Nest is the AI marketing assistant in Post Studio Pro. It follows industry news, writes posts in your voice, designs them and schedules them for you.</p></details>
-      <details><summary>Do I have to approve every post?</summary><p>On the free plan, you approve each post you write. With Pro you can let Nest post on its own, or keep approving. Your choice.</p></details>
+      <details><summary>Will it keep my posts compliant?</summary><p>LendLoom includes optional tools that help, like automatic disclaimers, licensing details and blocked words. But you're always responsible for what you approve, so review every post and follow your state's rules and your company's policies. See the <button class="linkbtn openTerms">Terms & disclaimer</button>.</p></details>
+      <details><summary>What is Juno?</summary><p>Juno is the AI marketing assistant in LendLoom Pro. It follows industry news, writes posts in your voice, designs them and schedules them for you.</p></details>
+      <details><summary>Do I have to approve every post?</summary><p>On the free plan, you approve each post you write. With Pro you can let Juno post on its own, or keep approving. Your choice.</p></details>
       <details><summary>Can I cancel Pro anytime?</summary><p>Yes. You'll keep everything in the free plan.</p></details>
     </section>
 
     <footer>
-      <p>Post Studio is a social media scheduling and design tool. It doesn't provide legal, compliance or lending advice and isn't affiliated with any mortgage lender. Users are responsible for reviewing their posts and complying with all laws and regulations that apply to them. <button class="linkbtn openTerms">Terms & disclaimer</button></p>
-      <p>© <span id="yr"></span> Post Studio</p>
+      <p>LendLoom is a social media scheduling and design tool. It doesn't provide legal, compliance or lending advice and isn't affiliated with any mortgage lender. Users are responsible for reviewing their posts and complying with all laws and regulations that apply to them. <button class="linkbtn openTerms">Terms & disclaimer</button></p>
+      <p>© <span id="yr"></span> LendLoom</p>
     </footer>
   </div>
 
@@ -306,7 +303,7 @@
   <section id="setup" class="hidden">
     <button class="btn ghost" id="backToLanding" style="padding-left:0">← Back</button>
     <div class="page-title">Sign in</div>
-    <p class="page-sub">Connect Post Studio to your account once. After that, this device stays signed in.</p>
+    <p class="page-sub">Connect LendLoom to your account once. After that, this device stays signed in.</p>
     <div class="card">
       <label class="f" for="repoIn">Bot repository <span class="hint">owner/name</span></label>
       <input id="repoIn" type="text" placeholder="your-github-name/ig-post-bot" autocomplete="off" autocapitalize="off">
@@ -335,7 +332,7 @@
     <div class="card" id="guide" style="margin-top:14px">
       <h2>How it works</h2>
       <ol class="steps">
-        <li id="g1"><div><b>Create a post</b><span class="muted small">Write it yourself for free, or let Nest, your AI assistant, write it (Pro).</span></div></li>
+        <li id="g1"><div><b>Create a post</b><span class="muted small">Write it yourself for free, or let Juno, your AI assistant, write it (Pro).</span></div></li>
         <li id="g2"><div><b>Approve it</b><span class="muted small">In Drafts, tap “Approve” to add it to your schedule.</span></div></li>
         <li id="g3"><div><b>It posts automatically</b><span class="muted small">One approved post goes out each day at <span class="ptime">9 AM</span>.</span></div></li>
       </ol>
@@ -349,7 +346,7 @@
     <p class="page-sub">Make a post. It shows up in Drafts for you to approve.</p>
     <div class="seg" id="mode" style="margin-bottom:14px">
       <button data-v="free" class="on">Write it myself</button>
-      <button data-v="ai"><svg class="nest" aria-hidden="true"><use href="#nestIcon"/></svg> Nest writes it <span class="pill pro" style="padding:1px 7px;margin-left:4px">PRO</span></button>
+      <button data-v="ai"><svg class="juno" aria-hidden="true"><use href="#junoIcon"/></svg> Juno writes it <span class="pill pro" style="padding:1px 7px;margin-left:4px">PRO</span></button>
     </div>
 
     <div id="freeForm" class="card">
@@ -390,9 +387,9 @@
     </div>
 
     <div id="aiLocked" class="card procard hidden">
-      <div style="display:flex;gap:12px;align-items:center"><svg class="nest lg" aria-hidden="true"><use href="#nestIcon"/></svg><div><span class="pill pro">PRO</span>
-      <h2 style="margin:4px 0 0">Meet Nest, your AI assistant</h2></div></div>
-      <p class="muted small" style="margin:10px 0 0">Give Nest a topic, notes or a guideline PDF. It researches, writes and designs a polished post for you.</p>
+      <div style="display:flex;gap:12px;align-items:center"><svg class="juno lg" aria-hidden="true"><use href="#junoIcon"/></svg><div><span class="pill pro">PRO</span>
+      <h2 style="margin:4px 0 0">Meet Juno, your AI assistant</h2></div></div>
+      <p class="muted small" style="margin:10px 0 0">Give Juno a topic, notes or a guideline PDF. It researches, writes and designs a polished post for you.</p>
       <ul>
         <li>Research from official sources (FHFA, Fannie Mae, FHA…)</li>
         <li>Custom, one-of-a-kind designs</li>
@@ -440,7 +437,7 @@
     <p class="page-sub">One approved post goes out each day at <b class="ptime">9 AM</b>, in this order. <a href="#" data-go="settings" style="color:inherit">Change time</a></p>
     <div class="card" id="approvedList"></div>
     <div id="reqWrap" class="hidden">
-      <div class="sec-head"><h3>Waiting for Nest</h3></div>
+      <div class="sec-head"><h3>Waiting for Juno</h3></div>
       <div class="card" id="queueList"></div>
     </div>
   </section>
@@ -460,7 +457,7 @@
           <option value="Pacific/Honolulu">Hawaii</option></select></div>
       </div>
       <label class="check"><input type="checkbox" id="autoPub"><span><b>Auto-post when nothing is approved</b><br><span class="hint">Posts the newest draft if your schedule is empty.</span></span></label>
-      <label class="check" id="aiDraftsRow"><input type="checkbox" id="aiDrafts"><span><b>A fresh Nest draft every day</b> <span class="pill pro">PRO</span><br><span class="hint">Nest researches and writes a new post each morning.</span></span></label>
+      <label class="check" id="aiDraftsRow"><input type="checkbox" id="aiDrafts"><span><b>A fresh Juno draft every day</b> <span class="pill pro">PRO</span><br><span class="hint">Juno researches and writes a new post each morning.</span></span></label>
       <div class="row"><button class="btn dark" id="saveSettings">Save</button></div>
     </div>
     <div class="card">
@@ -487,7 +484,7 @@
     </div>
     <details class="card quiet" id="compCard">
       <summary><span><b style="font-size:17px">Compliance helper</b> <span class="hint">optional</span></span></summary>
-      <p class="muted small" style="margin:10px 0 0">For licensed loan officers. Adds your licensing details to every post, and makes Nest-written posts (Pro) follow stricter advertising rules for the states you choose.</p>
+      <p class="muted small" style="margin:10px 0 0">For licensed loan officers. Adds your licensing details to every post, and makes Juno-written posts (Pro) follow stricter advertising rules for the states you choose.</p>
       <label class="check"><input type="checkbox" id="cOn"><span><b>Turn on compliance helper</b></span></label>
       <label class="f" for="cState">States you're licensed in</label>
       <select id="cState"><option value="">Add a state…</option></select>
@@ -511,14 +508,14 @@
       <div class="row"><button class="btn soft" id="signout">Sign out of this device</button></div>
       <p class="small" style="margin:12px 0 0"><button class="linkbtn openTerms">Terms & disclaimer</button></p>
     </div>
-    <p class="muted small" style="text-align:center">Post Studio · version <span id="ver"></span></p>
+    <p class="muted small" style="text-align:center">LendLoom · version <span id="ver"></span></p>
   </section>
 </main>
 
 <nav class="tabs hidden" id="tabs">
   <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>
   <button data-tab="drafts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Drafts<span class="badge hidden" id="draftBadge"></span></button>
-  <button data-tab="create" class="create"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#13C4A3"/><path d="M24 15v18M15 24h18" stroke="#053b31" stroke-width="3.5" stroke-linecap="round"/></svg>Create</button>
+  <button data-tab="create" class="create"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#2BB3A3"/><path d="M24 15v18M15 24h18" stroke="#22295A" stroke-width="3.5" stroke-linecap="round"/></svg>Create</button>
   <button data-tab="schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
@@ -526,9 +523,9 @@
 <dialog class="dlg" id="termsDlg">
   <div class="in">
     <h2>Terms &amp; disclaimer</h2>
-    <p class="small">Last updated December 2026. By using Post Studio you agree to these terms.</p>
+    <p class="small">Last updated December 2026. By using LendLoom you agree to these terms.</p>
     <h3>1. A tool, not advice</h3>
-    <p>Post Studio is software for creating, scheduling and publishing social media posts. It does not provide legal, regulatory, compliance, lending or financial advice. Nothing it produces is a recommendation or an offer to lend.</p>
+    <p>LendLoom is software for creating, scheduling and publishing social media posts. It does not provide legal, regulatory, compliance, lending or financial advice. Nothing it produces is a recommendation or an offer to lend.</p>
     <h3>2. You're responsible for your posts</h3>
     <p>You review and approve what is published from your account, including posts written or designed automatically. You're solely responsible for making sure your posts comply with all laws, regulations and rules that apply to you. That includes federal rules (such as the SAFE Act, TILA/Regulation Z, the Mortgage Acts and Practices Advertising Rule, UDAAP and fair lending laws), state licensing and advertising rules, NMLS requirements, your employer's or company's policies, and the terms of each social network.</p>
     <h3>3. Automated content may be wrong</h3>
@@ -538,17 +535,17 @@
     <h3>5. Your content and accounts</h3>
     <p>You confirm you have the right to use any text, photos, logos or other material you add, and that you won't post confidential or borrower information. You're responsible for your connected accounts and for keeping your sign-in details secure.</p>
     <h3>6. Third-party services</h3>
-    <p>Post Studio relies on third-party services (for example Instagram/Meta and hosting providers). We're not responsible for their outages, changes or actions on your accounts, including posts that fail to publish or are removed.</p>
+    <p>LendLoom relies on third-party services (for example Instagram/Meta and hosting providers). We're not responsible for their outages, changes or actions on your accounts, including posts that fail to publish or are removed.</p>
     <h3>7. No warranty</h3>
-    <p>Post Studio is provided “as is” and “as available”, without warranties of any kind, including fitness for a particular purpose, accuracy or uninterrupted service.</p>
+    <p>LendLoom is provided “as is” and “as available”, without warranties of any kind, including fitness for a particular purpose, accuracy or uninterrupted service.</p>
     <h3>8. Limitation of liability</h3>
-    <p>To the fullest extent permitted by law, Post Studio and its owners won't be liable for any indirect, incidental, special, consequential or punitive damages, or for regulatory fines, penalties, lost business or lost profits, arising from your use of the service or any content posted from your account. Our total liability for any claim is limited to the amount you paid for Post Studio in the 12 months before the claim, or $100 if you haven't paid anything.</p>
+    <p>To the fullest extent permitted by law, LendLoom and its owners won't be liable for any indirect, incidental, special, consequential or punitive damages, or for regulatory fines, penalties, lost business or lost profits, arising from your use of the service or any content posted from your account. Our total liability for any claim is limited to the amount you paid for LendLoom in the 12 months before the claim, or $100 if you haven't paid anything.</p>
     <h3>9. Indemnification</h3>
-    <p>You agree to defend and hold harmless Post Studio and its owners from claims, fines or losses arising from your posts, your use of the service, or your violation of these terms or any law.</p>
+    <p>You agree to defend and hold harmless LendLoom and its owners from claims, fines or losses arising from your posts, your use of the service, or your violation of these terms or any law.</p>
     <h3>10. Independence</h3>
-    <p>Post Studio is an independent product. It isn't affiliated with, sponsored by or endorsed by any mortgage lender, and posts must not suggest otherwise.</p>
+    <p>LendLoom is an independent product. It isn't affiliated with, sponsored by or endorsed by any mortgage lender, and posts must not suggest otherwise.</p>
     <h3>11. Changes</h3>
-    <p>We may update these terms. Continuing to use Post Studio after an update means you accept the new terms.</p>
+    <p>We may update these terms. Continuing to use LendLoom after an update means you accept the new terms.</p>
   </div>
   <div class="bar"><button class="btn dark" id="termsClose">Close</button></div>
 </dialog>
@@ -556,7 +553,7 @@
 <div id="toast" class="toast hidden"></div>
 
 <script>
-const VERSION = "2026-12-08.2"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-08.3"; // bump on every change so open copies know to refresh
 const WORKFLOW = "daily-post.yml";
 const API = "https://api.github.com";
 const ACTIVE_DAYS = 14; // drafts older than this (or already posted) move to the Archive
@@ -717,7 +714,7 @@ function showSetup() {
 }
 function request(kind) {
   if (!CONTACT_EMAIL) return toast("Sign-ups open soon. Already have an account? Tap Sign in.");
-  location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(kind === "pro" ? "Post Studio Pro waitlist" : "Post Studio: get started")}`;
+  location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(kind === "pro" ? "LendLoom Pro waitlist" : "LendLoom: get started")}`;
 }
 $$(".getStarted").forEach(b => b.onclick = () => request("free"));
 $$(".waitlist").forEach(b => b.onclick = () => request("pro"));
@@ -746,7 +743,7 @@ $("#connect").onclick = () => {
   if (!REPO.includes("/") || !TOKEN) return toast("Enter owner/name and a token.", true);
   store.set("ps_repo", REPO); store.set("ps_token", TOKEN); connect();
 };
-$("#signout").onclick = () => { if (!confirm("Sign out of Post Studio on this device?")) return; store.del("ps_token"); TOKEN = null; $("#tokenIn").value = ""; showLanding(); };
+$("#signout").onclick = () => { if (!confirm("Sign out of LendLoom on this device?")) return; store.del("ps_token"); TOKEN = null; $("#tokenIn").value = ""; showLanding(); };
 
 // ---------- home ----------
 async function renderHome() {
@@ -856,9 +853,9 @@ async function submitAI(now) {
     const req = { type: aiType, topic, notes, research: aiType === "topic" && $("#research").checked, created: new Date().toISOString(), files: files.map(f => f.name) };
     const changes = files.map(f => ({ path: `${dir}/${f.name}`, base64: b64(f.buf) }));
     changes.push({ path: `${dir}/request.json`, base64: enc(JSON.stringify(req, null, 2)) });
-    await commit(changes, `Request for Nest: ${topic || "untitled"}`);
-    if (now) { await dispatch({ action: "generate" }); toast("Nest is on it. Your draft will be ready in a few minutes."); }
-    else toast("Saved. Nest will write it up.");
+    await commit(changes, `Request for Juno: ${topic || "untitled"}`);
+    if (now) { await dispatch({ action: "generate" }); toast("Juno is on it. Your draft will be ready in a few minutes."); }
+    else toast("Saved. Juno will write it up.");
     $("#topic").value = ""; $("#notes").value = ""; $("#research").checked = false; files = []; renderFiles();
   } catch (e) { toast("Couldn't send: " + e.message, true); }
   btns.forEach(b => b.disabled = false);
@@ -895,7 +892,7 @@ async function draftCard(name) {
   const img = el("img", { className: "img", alt: post.headline }); imgFor(name, img);
   let undone = false;
   try { undone = (await (await rawFile(`drafts/${name}/feedback.json`)).json()).some(f => !f.done); } catch {}
-  const by = post.source === "written by you" ? "by you" : post.source === "weekly batch" ? "weekly batch" : "by Nest";
+  const by = post.source === "written by you" ? "by you" : post.source === "weekly batch" ? "weekly batch" : "by Juno";
   const pc = post.photo_credit;
   const credit = pc ? el("div", { className: "muted small", style: "padding:6px 16px 0" }, "Photo: ",
     el("a", { href: pc.photographer_url || pc.url, target: "_blank", rel: "noopener", style: "color:inherit", textContent: pc.photographer || "photographer" }),
@@ -904,7 +901,7 @@ async function draftCard(name) {
   const more = el("details", { className: "more" }, el("summary", { textContent: "More options" }),
     el("div", { className: "row" }, el("button", { className: "btn soft", textContent: "Post now", onclick: (e) => publishNow(name, e.target) })),
     isPro() ? feedbackPanel(name) : el("div", { className: "lock", onclick: upgrade }, el("span", { textContent: "🔒" }),
-      el("span", {}, el("b", { textContent: "Ask Nest to edit" }), " · describe a change and Nest redoes it ", el("span", { className: "pill pro", textContent: "PRO" }))),
+      el("span", {}, el("b", { textContent: "Ask Juno to edit" }), " · describe a change and Juno redoes it ", el("span", { className: "pill pro", textContent: "PRO" }))),
     el("div", { style: "text-align:right;margin-top:8px" }, el("button", { className: "btn danger", textContent: "Delete draft", onclick: () => deleteDraft(name) })));
   return el("div", { className: "dcard" }, img, credit,
     el("div", { className: "body" },
@@ -1029,9 +1026,9 @@ function feedbackPanel(id) {
   const seg = el("div", { className: "seg" }, el("button", { textContent: "Redo design", className: "on" }), el("button", { textContent: "Text + design" }));
   [...seg.children].forEach((b, i) => b.onclick = () => { scope = i ? "text" : "design"; [...seg.children].forEach(x => x.classList.toggle("on", x === b)); });
   const remember = el("input", { type: "checkbox" });
-  const btn = el("button", { className: "btn pro", textContent: "Ask Nest" });
+  const btn = el("button", { className: "btn pro", textContent: "Ask Juno" });
   btn.onclick = () => sendFeedback(id, ta.value.trim(), scope, remember.checked, btn);
-  return el("div", { style: "margin-top:14px" }, el("label", { className: "f", textContent: "Ask Nest to edit" }), seg, el("div", { style: "height:8px" }), ta,
+  return el("div", { style: "margin-top:14px" }, el("label", { className: "f", textContent: "Ask Juno to edit" }), seg, el("div", { style: "height:8px" }), ta,
     el("label", { className: "check" }, remember, el("span", { textContent: "Remember this for future posts" })), el("div", { className: "row" }, btn));
 }
 async function sendFeedback(id, text, scope, remember, btn) {
@@ -1044,7 +1041,7 @@ async function sendFeedback(id, text, scope, remember, btn) {
     const changes = [{ path, base64: enc(JSON.stringify(list, null, 2)) }];
     if (remember) { const n = await readText("style_notes.md"); changes.push({ path: "style_notes.md", base64: enc((n.trim() ? n.trimEnd() + "\n" : "") + "- " + text + "\n") }); }
     await commit(changes, `Feedback on ${id}`); await dispatch({ action: "revise", draft: id });
-    toast("Nest is updating it. Check back in about 2–3 minutes.");
+    toast("Juno is updating it. Check back in about 2–3 minutes.");
   } catch (e) { toast("Couldn't send: " + e.message, true); btn.disabled = false; }
 }
 
@@ -1096,8 +1093,8 @@ async function renderSettings() {
   const pc = $("#planCard"); pc.replaceChildren(); pc.className = "card" + (isPro() ? "" : " procard");
   pc.append(el("h2", {}, "Your plan: ", el("span", { className: "pill" + (isPro() ? " pro" : ""), textContent: isPro() ? "PRO" : "FREE" })),
     el("p", { className: "muted small", style: "margin:6px 0 0", textContent: isPro()
-      ? "Nest, your AI assistant, researches, writes and designs posts for you."
-      : "Free: write posts yourself with unlimited designs and automatic posting. Pro adds Nest, your AI assistant: research, writing, custom designs and edits." }),
+      ? "Juno, your AI assistant, researches, writes and designs posts for you."
+      : "Free: write posts yourself with unlimited designs and automatic posting. Pro adds Juno, your AI assistant: research, writing, custom designs and edits." }),
     isPro() ? null : el("div", { className: "row" }, el("button", { className: "btn pro", textContent: "Upgrade to Pro", onclick: upgrade })));
   try { $("#styleNotes").value = await readText("style_notes.md"); } catch {}
   $("#visuals").value = SETTINGS.visuals || "photos";
