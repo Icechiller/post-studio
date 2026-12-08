@@ -474,7 +474,7 @@
       <h2>Pictures</h2>
       <label class="f" for="visuals">What goes on your posts</label>
       <select id="visuals"><option value="photos">Real photos of homes</option><option value="mix">A mix of photos and illustrations</option><option value="illustrations">Illustrations only</option></select>
-      <p class="muted small" style="margin:8px 2px 0">Photos come from Pexels' free library. Your own photo always comes first when you add one.</p>
+      <p class="muted small" style="margin:8px 2px 0">Photos come from Pixabay's free library. Your own photo always comes first when you add one.</p>
       <div class="row"><button class="btn soft" id="saveVisuals">Save</button></div>
     </div>
 
@@ -556,7 +556,7 @@
 <div id="toast" class="toast hidden"></div>
 
 <script>
-const VERSION = "2026-12-08.1"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-08.2"; // bump on every change so open copies know to refresh
 const WORKFLOW = "daily-post.yml";
 const API = "https://api.github.com";
 const ACTIVE_DAYS = 14; // drafts older than this (or already posted) move to the Archive
@@ -898,8 +898,8 @@ async function draftCard(name) {
   const by = post.source === "written by you" ? "by you" : post.source === "weekly batch" ? "weekly batch" : "by Nest";
   const pc = post.photo_credit;
   const credit = pc ? el("div", { className: "muted small", style: "padding:6px 16px 0" }, "Photo: ",
-    el("a", { href: pc.photographer_url || pc.url, target: "_blank", rel: "noopener", style: "color:inherit", textContent: pc.photographer || "Pexels" }),
-    " · ", el("a", { href: pc.url, target: "_blank", rel: "noopener", style: "color:inherit", textContent: "Pexels" })) : null;
+    el("a", { href: pc.photographer_url || pc.url, target: "_blank", rel: "noopener", style: "color:inherit", textContent: pc.photographer || "photographer" }),
+    " · ", el("a", { href: pc.url, target: "_blank", rel: "noopener", style: "color:inherit", textContent: pc.source === "pixabay" ? "Pixabay" : "Pexels" })) : null;
   const editor = editPanel(name, post);
   const more = el("details", { className: "more" }, el("summary", { textContent: "More options" }),
     el("div", { className: "row" }, el("button", { className: "btn soft", textContent: "Post now", onclick: (e) => publishNow(name, e.target) })),
