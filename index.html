@@ -463,6 +463,21 @@
       <label class="check" id="aiDraftsRow"><input type="checkbox" id="aiDrafts"><span><b>A fresh Nest draft every day</b> <span class="pill pro">PRO</span><br><span class="hint">Nest researches and writes a new post each morning.</span></span></label>
       <div class="row"><button class="btn dark" id="saveSettings">Save</button></div>
     </div>
+    <div class="card">
+      <h2>Connected accounts</h2>
+      <p class="muted small" style="margin:2px 0 6px">Where your posts are published.</p>
+      <div id="acctList"></div>
+      <div class="row"><button class="btn soft" id="checkConn">Check connection</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Pictures</h2>
+      <label class="f" for="visuals">What goes on your posts</label>
+      <select id="visuals"><option value="photos">Real photos of homes</option><option value="mix">A mix of photos and illustrations</option><option value="illustrations">Illustrations only</option></select>
+      <p class="muted small" style="margin:8px 2px 0">Photos come from Pexels' free library. Your own photo always comes first when you add one.</p>
+      <div class="row"><button class="btn soft" id="saveVisuals">Save</button></div>
+    </div>
+
     <div class="card" id="planCard"></div>
     <div class="card">
       <h2>Style notes</h2>
@@ -541,7 +556,7 @@
 <div id="toast" class="toast hidden"></div>
 
 <script>
-const VERSION = "2026-12-03.4"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-08.1"; // bump on every change so open copies know to refresh
 const WORKFLOW = "daily-post.yml";
 const API = "https://api.github.com";
 const ACTIVE_DAYS = 14; // drafts older than this (or already posted) move to the Archive
@@ -881,26 +896,80 @@ async function draftCard(name) {
   let undone = false;
   try { undone = (await (await rawFile(`drafts/${name}/feedback.json`)).json()).some(f => !f.done); } catch {}
   const by = post.source === "written by you" ? "by you" : post.source === "weekly batch" ? "weekly batch" : "by Nest";
-  const details = el("details", { className: "more" }, el("summary", { textContent: "Caption & options" }),
-    el("pre", { textContent: post.full_caption }),
-    el("div", { className: "row" },
-      el("button", { className: "btn soft", textContent: "🎲 New design", onclick: (e) => restyle(name, e.target) }),
-      el("button", { className: "btn soft", textContent: "Post now", onclick: (e) => publishNow(name, e.target) })),
-    el("p", { className: "muted small", style: "margin:6px 2px 0", textContent: "New design is free: same text, a different look." }),
+  const pc = post.photo_credit;
+  const credit = pc ? el("div", { className: "muted small", style: "padding:6px 16px 0" }, "Photo: ",
+    el("a", { href: pc.photographer_url || pc.url, target: "_blank", rel: "noopener", style: "color:inherit", textContent: pc.photographer || "Pexels" }),
+    " · ", el("a", { href: pc.url, target: "_blank", rel: "noopener", style: "color:inherit", textContent: "Pexels" })) : null;
+  const editor = editPanel(name, post);
+  const more = el("details", { className: "more" }, el("summary", { textContent: "More options" }),
+    el("div", { className: "row" }, el("button", { className: "btn soft", textContent: "Post now", onclick: (e) => publishNow(name, e.target) })),
     isPro() ? feedbackPanel(name) : el("div", { className: "lock", onclick: upgrade }, el("span", { textContent: "🔒" }),
       el("span", {}, el("b", { textContent: "Ask Nest to edit" }), " · describe a change and Nest redoes it ", el("span", { className: "pill pro", textContent: "PRO" }))),
     el("div", { style: "text-align:right;margin-top:8px" }, el("button", { className: "btn danger", textContent: "Delete draft", onclick: () => deleteDraft(name) })));
-  return el("div", { className: "dcard" }, img,
+  return el("div", { className: "dcard" }, img, credit,
     el("div", { className: "body" },
       el("div", { className: "top" },
         el("span", { className: "pill" + (q >= 0 ? " ok" : ""), textContent: q >= 0 ? `✓ Scheduled #${q + 1}` : "Needs review" }),
         el("span", { className: "muted small", textContent: `${niceDate(name)} · ${by}` })),
       el("div", { className: "title", textContent: post.headline }),
+      el("pre", { textContent: post.full_caption, style: "max-height:150px" }),
       undone ? el("div", { className: "working", textContent: "⏳ Updating this draft…" }) : null,
       el("div", { className: "row" },
         q >= 0 ? el("button", { className: "btn soft", textContent: "Unschedule", onclick: (e) => setQueued(name, false, e.target) })
                : el("button", { className: "btn primary", textContent: "Approve", onclick: (e) => setQueued(name, true, e.target) })),
-      details));
+      el("div", { className: "row", style: "margin-top:10px" },
+        el("button", { className: "btn soft", textContent: "✏️ Edit", onclick: () => { editor.classList.toggle("hidden"); if (!editor.classList.contains("hidden")) editor.querySelector("textarea").focus(); } }),
+        el("button", { className: "btn soft", textContent: "🎲 New look", onclick: (e) => restyle(name, e.target) })),
+      editor, more));
+}
+function editPanel(name, post) {
+  const cap = el("textarea", { value: post.caption || "", style: "min-height:140px" });
+  const tag = el("input", { type: "text", value: post.tag || "", maxLength: 28 });
+  const head = el("input", { type: "text", value: post.headline || "", maxLength: 110 });
+  const sub = el("input", { type: "text", value: post.subheadline || "", maxLength: 140 });
+  const pts = el("textarea", { value: (post.bullets || []).join("\n"), style: "min-height:90px" });
+  const saveCap = el("button", { className: "btn primary", textContent: "Save caption" });
+  const saveImg = el("button", { className: "btn dark", textContent: "Save & redraw image" });
+  saveCap.onclick = () => saveCaption(name, cap.value.trim(), saveCap);
+  saveImg.onclick = () => saveImageText(name, { tag: tag.value.trim(), headline: head.value.trim(), subheadline: sub.value.trim(),
+    bullets: pts.value.split("\n").map(x => x.trim()).filter(Boolean), caption: cap.value.trim() }, saveImg);
+  return el("div", { className: "hidden", style: "margin-top:14px;border-top:1px solid var(--line);padding-top:14px" },
+    el("label", { className: "f", textContent: "Caption" }), cap,
+    el("p", { className: "muted small", style: "margin:6px 2px 0", textContent: "Your disclaimer and hashtags stay attached automatically." }),
+    el("div", { className: "row" }, saveCap),
+    el("details", { className: "more" }, el("summary", { textContent: "Edit the text on the image" }),
+      el("label", { className: "f", textContent: "Label" }), tag,
+      el("label", { className: "f", textContent: "Headline" }), head,
+      el("label", { className: "f", textContent: "Subheadline" }), sub,
+      el("label", { className: "f" }, "Key points ", el("span", { className: "hint", textContent: "one per line, up to 4" })), pts,
+      el("div", { className: "row" }, saveImg),
+      el("p", { className: "muted small", style: "margin:6px 2px 0", textContent: "Keeps the same design and photo. Free. The image updates in about a minute." })));
+}
+async function saveCaption(name, caption, btn) {
+  if (!caption) return toast("The caption can't be empty.", true);
+  const hits = bannedIn(caption); if (hits.length) return toast(`Please remove: ${hits.join(", ")}.`, true);
+  btn.disabled = true;
+  try {
+    const fresh = await (await rawFile(`drafts/${name}/post.json`)).json(); // latest copy, in case the bot changed it
+    const old = fresh.caption || "", full = fresh.full_caption || "";
+    fresh.full_caption = full.startsWith(old) ? caption + full.slice(old.length) : caption + "\n\n" + full;
+    fresh.caption = caption;
+    await commit([{ path: `drafts/${name}/post.json`, base64: enc(JSON.stringify(fresh, null, 2)) },
+                  { path: `drafts/${name}/caption.txt`, base64: enc(fresh.full_caption) }], `Edit caption: ${name}`);
+    POSTS.set(name, fresh); toast("Caption saved."); refreshCurrent();
+  } catch (e) { toast("Couldn't save: " + e.message, true); btn.disabled = false; }
+}
+async function saveImageText(name, edits, btn) {
+  if (!edits.headline) return toast("Add a headline.", true);
+  if (edits.bullets.length > 4) return toast("Up to 4 key points, please.", true);
+  const hits = bannedIn([edits.tag, edits.headline, edits.subheadline, ...edits.bullets, edits.caption].join(" "));
+  if (hits.length) return toast(`Please remove: ${hits.join(", ")}.`, true);
+  btn.disabled = true;
+  try {
+    await commit([{ path: `drafts/${name}/edit.json`, base64: enc(JSON.stringify(edits, null, 2)) }], `Edit image text: ${name}`);
+    await dispatch({ action: "edit", draft: name });
+    toast("Saved. Redrawing the image, about a minute.");
+  } catch (e) { toast("Couldn't save: " + e.message, true); btn.disabled = false; }
 }
 async function renderArchive() {
   const box = $("#archList"); box.replaceChildren(el("div", { className: "empty", textContent: "Loading…" }));
@@ -945,7 +1014,7 @@ async function deleteDraft(id, published) {
 }
 async function restyle(id, btn) {
   btn.disabled = true;
-  try { await dispatch({ action: "restyle", draft: id }); toast("Trying a new design. It'll update here in about a minute."); }
+  try { await dispatch({ action: "restyle", draft: id }); toast("Trying a new look (new layout, colors and photo). About a minute."); }
   catch (e) { toast("Couldn't start: " + e.message, true); btn.disabled = false; }
 }
 async function publishNow(id, btn) {
@@ -1031,12 +1100,41 @@ async function renderSettings() {
       : "Free: write posts yourself with unlimited designs and automatic posting. Pro adds Nest, your AI assistant: research, writing, custom designs and edits." }),
     isPro() ? null : el("div", { className: "row" }, el("button", { className: "btn pro", textContent: "Upgrade to Pro", onclick: upgrade })));
   try { $("#styleNotes").value = await readText("style_notes.md"); } catch {}
+  $("#visuals").value = SETTINGS.visuals || "photos";
+  renderAccounts();
   const c = SETTINGS.compliance || {};
   CSTATES = [...(c.states || [])];
   $("#cOn").checked = !!c.enabled; $("#cNmls").value = c.nmls_id || ""; $("#cCoNmls").value = c.company_nmls || "";
   $("#cCo").value = c.company || ""; $("#cEho").checked = c.equal_housing !== false; $("#cDisc").value = c.disclosures || "";
   renderChips();
 }
+async function renderAccounts() {
+  let acc = {}; try { acc = JSON.parse((await readText("accounts.json")) || "{}"); } catch {}
+  const ig = acc.instagram;
+  const row = (icon, name, status, ok) => el("div", { className: "arch" },
+    el("div", { style: "width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--bg);flex:none", textContent: icon }),
+    el("div", { className: "t" }, el("b", { textContent: name }), el("span", { className: "muted small", textContent: status })),
+    el("span", { className: "pill" + (ok ? " ok" : ""), textContent: ok ? "Connected" : ok === false ? "Not checked" : "Soon" }));
+  $("#acctList").replaceChildren(
+    row("📸", "Instagram", ig ? `@${ig.username} · checked ${new Date(ig.checked_at).toLocaleDateString()}` : "Tap “Check connection” to confirm", ig ? true : false),
+    row("📘", "Facebook Page", "Coming soon", null),
+    row("💼", "LinkedIn", "Coming soon", null));
+}
+$("#checkConn").onclick = async (e) => {
+  e.target.disabled = true;
+  try { await dispatch({ action: "check" }); toast("Checking your connections. About a minute."); }
+  catch (err) { toast(err.message, true); }
+  e.target.disabled = false;
+};
+$("#saveVisuals").onclick = async (e) => {
+  e.target.disabled = true;
+  try {
+    await loadSettings(); SETTINGS = { ...SETTINGS, visuals: $("#visuals").value };
+    await commit([{ path: "settings.json", base64: enc(JSON.stringify(SETTINGS, null, 2) + "\n") }], "Update pictures setting");
+    toast("Saved. Applies to new posts and New look.");
+  } catch (err) { toast("Couldn't save: " + err.message, true); }
+  e.target.disabled = false;
+};
 let CSTATES = [];
 STATES.forEach(st => $("#cState").append(el("option", { value: st, textContent: st })));
 $("#cState").onchange = (e) => { const v = e.target.value; if (v && !CSTATES.includes(v)) CSTATES.push(v); e.target.value = ""; renderChips(); };
