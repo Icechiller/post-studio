@@ -339,19 +339,18 @@
   <section id="setup" class="hidden">
     <button class="btn ghost" id="backToLanding" style="padding-left:0">← Back</button>
     <div class="page-title">Sign in</div>
-    <p class="page-sub">Connect LendLoom to your account once. After that, this device stays signed in.</p>
-    <div class="card">
-      <label class="f" for="repoIn">Bot repository <span class="hint">owner/name</span></label>
-      <input id="repoIn" type="text" placeholder="your-github-name/ig-post-bot" autocomplete="off" autocapitalize="off">
-      <label class="f" for="tokenIn">Access token</label>
-      <input id="tokenIn" type="password" placeholder="github_pat_…" autocomplete="off">
-      <ol class="setup-steps">
-        <li>Create a fine-grained token on GitHub for just this repository.</li>
-        <li>Give it Contents and Actions: Read and write.</li>
-        <li>It's stored only in this browser. Don't sign in on shared devices.</li>
-      </ol>
+    <p class="page-sub">Enter the email your invite went to. We'll send you a sign-in link, no password needed.</p>
+    <div class="card" id="signinCard">
+      <label class="f" for="emailIn">Email</label>
+      <input id="emailIn" type="text" inputmode="email" placeholder="you@example.com" autocomplete="email" autocapitalize="off">
       <label class="check"><input type="checkbox" id="agree"><span>I agree to the <button class="linkbtn openTerms">Terms & disclaimer</button>, and I understand I'm responsible for reviewing and approving everything that's posted.</span></label>
-      <div class="row"><button class="btn primary" id="connect">Connect</button></div>
+      <div class="row"><button class="btn primary" id="connect">Email me a sign-in link</button></div>
+      <p class="muted small" style="margin:12px 0 0">LendLoom is invite-only during the beta. No invite yet? <button class="linkbtn getStarted">Request access</button></p>
+    </div>
+    <div class="card hidden" id="sentCard">
+      <h2>Check your email</h2>
+      <p class="muted" style="margin:6px 0 0">We sent a sign-in link to <b id="sentTo"></b>. Open it on this device and you'll land right back here, signed in.</p>
+      <p class="muted small" style="margin:12px 0 0">Nothing after a minute? Check spam, or <button class="linkbtn" id="tryAgain">try again</button>.</p>
     </div>
   </section>
 
@@ -552,7 +551,7 @@
 
     <div class="card">
       <h2>Account</h2>
-      <p class="muted small" style="margin:2px 0 0">Connected to <b id="repoName"></b></p>
+      <p class="muted small" style="margin:2px 0 0">Signed in as <b id="repoName"></b></p>
       <div class="row"><button class="btn soft" id="signout">Sign out of this device</button></div>
       <p class="small" style="margin:12px 0 0"><button class="linkbtn openTerms">Terms & disclaimer</button></p>
     </div>
@@ -600,10 +599,14 @@
 
 <div id="toast" class="toast hidden"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-const VERSION = "2026-12-12.2"; // bump on every change so open copies know to refresh
-const WORKFLOW = "daily-post.yml";
-const API = "https://api.github.com";
+const VERSION = "2026-12-12.3"; // bump on every change so open copies know to refresh
+// Supabase project (Project Settings → API). The anon key is meant to be public: row-level security
+// in the database decides what each signed-in tester can see.
+const SUPABASE_URL = "https://tmapnsejpdqgunacuykp.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_4v-LluXtZ-vk18d9x2kYcQ_Sy8gqpJ0"; // publishable key
+const BUCKET = "files";
 const ACTIVE_DAYS = 14; // drafts older than this (or already posted) move to the Archive
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -612,9 +615,11 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch {} },
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
-let REPO = store.get("ps_repo"), TOKEN = store.get("ps_token"), BRANCH = null;
+const CONFIGURED = /^https:\/\//.test(SUPABASE_URL) && window.supabase;
+const sb = CONFIGURED ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, detectSessionInUrl: true } }) : null;
+let USER = null, UID = null;
 let SETTINGS = { post_hour: 9, timezone: "America/New_York", auto_publish: false, ai_drafts: false, plan: "free" };
-let NEVER = [], QUEUE = [], DIRS = [];
+let NEVER = [], QUEUE = [], DIRS = [], STYLE = "", FEEDBACK = new Map();
 const POSTS = new Map(), IMGS = new Map();
 const isPro = () => SETTINGS.plan === "pro";
 const CONTACT_EMAIL = ["icechilleryt8305", "gmail.com"].join("@"); // TEMPORARY personal email; replace with a business email before public launch (split to slow down spam scrapers)
@@ -631,49 +636,32 @@ function el(tag, props = {}, ...kids) {
   for (const [k, v] of Object.entries(props)) { if (k === "style") e.style.cssText = v; else if (k.startsWith("data-")) e.setAttribute(k, v); else e[k] = v; }
   kids.flat().forEach(k => k != null && k !== false && e.append(k)); return e;
 }
-async function gh(path, opts = {}) {
-  const r = await fetch(API + path, {
-    cache: "no-store", ...opts,
-    headers: { Authorization: `Bearer ${TOKEN}`, Accept: opts.accept || "application/vnd.github+json",
-               "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
-  });
-  if (!r.ok) {
-    let m = ""; try { m = (await r.json()).message; } catch {}
-    const e = new Error(`${r.status}: ${m || r.statusText}`); e.status = r.status; throw e;
-  }
-  if (opts.raw) return r;
-  return r.status === 204 ? null : r.json();
+// Supabase calls throw on error so every caller can show one message.
+async function q(promise) {
+  const { data, error } = await promise;
+  if (error) throw new Error(error.message || "Something went wrong");
+  return data;
 }
-const repo = (p) => `/repos/${REPO}${p}`;
-const rawFile = (path) => gh(repo(`/contents/${encodeURI(path)}?ref=${BRANCH}`), { accept: "application/vnd.github.raw+json", raw: true });
-async function readText(path) { try { return await (await rawFile(path)).text(); } catch (e) { if (e.status === 404) return ""; throw e; } }
-async function listDir(path) { try { return await gh(repo(`/contents/${path}?ref=${BRANCH}`)); } catch (e) { if (e.status === 404) return []; throw e; } }
-const b64 = (buf) => { let s = "", a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); };
-const enc = (t) => btoa(unescape(encodeURIComponent(t)));
+const filePath = (...parts) => [UID, ...parts].join("/");
+async function upload(path, buf, type) { await q(sb.storage.from(BUCKET).upload(path, new Blob([buf], { type }), { upsert: true, contentType: type })); }
+async function listFiles(prefix) { // every file under a folder, recursively
+  const out = [], items = await q(sb.storage.from(BUCKET).list(prefix, { limit: 1000 }));
+  for (const it of items) { if (it.id === null) out.push(...await listFiles(`${prefix}/${it.name}`)); else out.push(`${prefix}/${it.name}`); }
+  return out;
+}
+async function removeFolder(prefix) { const paths = await listFiles(prefix); if (paths.length) await q(sb.storage.from(BUCKET).remove(paths)); }
 const slug = (s) => (s || "post").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "post";
 const safeName = (n) => n.replace(/[^\w.\-]+/g, "_").slice(-80);
 const stamp = () => new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
 
-async function commit(changes, message) { // one atomic commit; [{path, base64}] or [{path, delete:true}]
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const ref = await gh(repo(`/git/ref/heads/${BRANCH}`));
-    const head = await gh(repo(`/git/commits/${ref.object.sha}`));
-    const tree = [];
-    for (const c of changes) {
-      if (c.delete) { tree.push({ path: c.path, mode: "100644", type: "blob", sha: null }); continue; }
-      const blob = await gh(repo("/git/blobs"), { method: "POST", body: JSON.stringify({ content: c.base64, encoding: "base64" }) });
-      tree.push({ path: c.path, mode: "100644", type: "blob", sha: blob.sha });
-    }
-    const t = await gh(repo("/git/trees"), { method: "POST", body: JSON.stringify({ base_tree: head.tree.sha, tree }) });
-    const cm = await gh(repo("/git/commits"), { method: "POST", body: JSON.stringify({ message, tree: t.sha, parents: [head.sha] }) });
-    try { await gh(repo(`/git/refs/heads/${BRANCH}`), { method: "PATCH", body: JSON.stringify({ sha: cm.sha }) }); return; }
-    catch (e) { if (e.status !== 422) throw e; } // the bot pushed meanwhile; retry on top
+async function dispatch({ action, draft = "" }) { // ask the posting engine to do something for this tester
+  const { data, error } = await sb.functions.invoke("run-job", { body: { action, draft } });
+  if (error) {
+    let m = error.message; try { m = (await error.context.json()).error || m; } catch {}
+    throw new Error(m);
   }
-  throw new Error("Couldn't save, please try again.");
-}
-async function dispatch(inputs) {
-  await gh(repo(`/actions/workflows/${WORKFLOW}/dispatches`), { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs }) });
   watchRuns();
+  return data;
 }
 async function prepareFile(f, maxSide = 2000) {
   if (!f.type.startsWith("image/") || (f.size < 3.5e6 && /jpe?g|png|webp/.test(f.type))) return { name: safeName(f.name), buf: await f.arrayBuffer(), type: f.type };
@@ -700,24 +688,47 @@ function upgrade() {
 }
 
 // ---------- data ----------
-async function loadSettings() { try { const t = await readText("settings.json"); if (t) SETTINGS = { ...SETTINGS, ...JSON.parse(t) }; } catch {} }
-async function loadQueue() { try { QUEUE = JSON.parse((await readText("queue.json")) || "{}").approved || []; } catch { QUEUE = []; } }
-async function loadDirs() { DIRS = (await listDir("drafts")).filter(d => d.type === "dir").map(d => d.name).sort((a, b) => b.localeCompare(a, undefined, { numeric: true })); }
+async function loadSettings() {
+  try {
+    const [bs, prof] = await Promise.all([
+      q(sb.from("brand_settings").select("settings, config, style_notes").eq("user_id", UID).maybeSingle()),
+      q(sb.from("profiles").select("plan").eq("id", UID).maybeSingle())]);
+    SETTINGS = { ...SETTINGS, ...((bs && bs.settings) || {}), plan: (prof && prof.plan) || "free" };
+    NEVER = (bs && bs.config && bs.config.never_mention) || [];
+    STYLE = (bs && bs.style_notes) || "";
+  } catch {}
+}
+async function saveSettings(patch) { // settings are the tester's own; the plan comes from profiles and isn't saved here
+  await loadSettings(); SETTINGS = { ...SETTINGS, ...patch };
+  const { plan, ...settings } = SETTINGS;
+  await q(sb.from("brand_settings").update({ settings, updated_at: new Date().toISOString() }).eq("user_id", UID));
+}
+async function loadQueue() {
+  try { QUEUE = (await q(sb.from("posting_queue").select("draft_id, position").eq("user_id", UID).order("position"))).map(r => r.draft_id); }
+  catch { QUEUE = []; }
+}
+async function loadDirs() { // one query for every draft (posts are small; images load separately)
+  const rows = await q(sb.from("drafts").select("id, post, feedback").eq("user_id", UID));
+  POSTS.clear(); FEEDBACK.clear();
+  for (const r of rows) { POSTS.set(r.id, r.post); FEEDBACK.set(r.id, r.feedback || []); }
+  DIRS = rows.map(r => r.id).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+}
 async function getPost(name) {
   if (POSTS.has(name)) return POSTS.get(name);
-  const p = await (await rawFile(`drafts/${name}/post.json`)).json(); POSTS.set(name, p); return p;
+  const r = await q(sb.from("drafts").select("post, feedback").eq("user_id", UID).eq("id", name).single());
+  POSTS.set(name, r.post); FEEDBACK.set(name, r.feedback || []); return r.post;
 }
 function imgFor(name, img) {
   if (IMGS.has(name)) { img.src = IMGS.get(name); return; }
-  rawFile(`drafts/${name}/image.jpg`).then(r => r.blob()).then(b => { const u = URL.createObjectURL(b); IMGS.set(name, u); img.src = u; }).catch(() => {});
+  sb.storage.from(BUCKET).createSignedUrl(filePath("drafts", name, "image.jpg"), 3600)
+    .then(({ data }) => { if (data) { IMGS.set(name, data.signedUrl); img.src = data.signedUrl; } }).catch(() => {});
 }
-const queueChange = (ids) => ({ path: "queue.json", base64: enc(JSON.stringify({ approved: ids }, null, 2) + "\n") });
 
 // ---------- bot activity ----------
 async function runsBusy() {
   try {
-    const r = await gh(repo(`/actions/workflows/${WORKFLOW}/runs?per_page=3&event=workflow_dispatch`));
-    return r.workflow_runs.some(x => x.status !== "completed");
+    const { count } = await sb.from("jobs").select("id", { count: "exact", head: true }).eq("user_id", UID).in("status", ["queued", "running"]);
+    return (count || 0) > 0;
   } catch { return false; }
 }
 async function watchRuns() {
@@ -726,6 +737,10 @@ async function watchRuns() {
   watchRuns.t = setTimeout(async () => {
     if (await runsBusy()) return watchRuns();
     $("#statusDot").className = "dot"; $("#statusText").textContent = "Up to date";
+    try {
+      const [last] = await q(sb.from("jobs").select("status, action, finished_at").eq("user_id", UID).order("created_at", { ascending: false }).limit(1));
+      if (last && last.status === "failed" && Date.now() - new Date(last.finished_at) < 10 * 60e3) toast("That didn't finish. Please try again, and if it keeps happening, let us know.", true);
+    } catch {}
     POSTS.clear(); IMGS.clear(); refreshCurrent();
     setTimeout(() => $("#status").classList.add("hidden"), 4000);
   }, 8000);
@@ -758,7 +773,8 @@ function showLanding() {
 function showSetup() {
   $$(".tab").forEach(s => s.classList.add("hidden")); $("#tabs").classList.add("hidden"); $("#landing").classList.add("hidden");
   $("#hdrSignin").classList.add("hidden"); $("#setup").classList.remove("hidden");
-  document.querySelector("main").style.maxWidth = ""; $("#repoIn").value = REPO || "";
+  $("#signinCard").classList.remove("hidden"); $("#sentCard").classList.add("hidden");
+  document.querySelector("main").style.maxWidth = ""; $("#emailIn").value = store.get("ll_email") || "";
   $("#agree").checked = store.get("ps_terms") === TERMS_VERSION; window.scrollTo(0, 0);
 }
 function request(kind, agent) {
@@ -772,27 +788,34 @@ $("#backToLanding").onclick = showLanding;
 document.addEventListener("click", (e) => { if (e.target.closest(".openTerms")) { e.preventDefault(); $("#termsDlg").showModal(); } });
 $("#termsClose").onclick = () => $("#termsDlg").close();
 
-async function connect() {
+async function connect(user) {
+  USER = user; UID = user.id;
   try {
-    const info = await gh(repo("")); BRANCH = info.default_branch;
     $("#setup").classList.add("hidden"); $("#landing").classList.add("hidden"); $("#hdrSignin").classList.add("hidden"); $("#tabs").classList.remove("hidden");
     document.querySelector("main").style.maxWidth = "";
-    $("#repoName").textContent = REPO;
-    if (!info.private) toast("Heads up: this repository is public. Make it private in GitHub settings.", true);
+    $("#repoName").textContent = user.email || "";
     await Promise.all([loadSettings(), loadQueue(), loadDirs()]);
-    readText("config.json").then(t => { try { NEVER = JSON.parse(t).never_mention || []; } catch {} });
     go("home");
-  } catch (e) { showSetup(); toast(e.status === 404 || e.status === 401 ? "Couldn't access that repository. Check the name and token." : e.message, true); }
+    if (await runsBusy()) watchRuns();
+  } catch (e) { showSetup(); toast("Couldn't load your account: " + e.message, true); }
 }
-$("#connect").onclick = () => {
+$("#connect").onclick = async (e) => {
+  if (!sb) return toast("LendLoom isn't set up yet. Sign-in opens soon.", true);
   if (!$("#agree").checked) return toast("Please read and agree to the Terms & disclaimer first.", true);
-  store.set("ps_terms", TERMS_VERSION);
-  REPO = $("#repoIn").value.trim().replace(/^https?:\/\/github.com\//, "").replace(/\/$/, "");
-  TOKEN = $("#tokenIn").value.trim();
-  if (!REPO.includes("/") || !TOKEN) return toast("Enter owner/name and a token.", true);
-  store.set("ps_repo", REPO); store.set("ps_token", TOKEN); connect();
+  const email = $("#emailIn").value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast("Enter a valid email address.", true);
+  store.set("ps_terms", TERMS_VERSION); store.set("ll_email", email);
+  e.target.disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.href.split("#")[0] } });
+  e.target.disabled = false;
+  if (error) return toast(/signups? not allowed|not found/i.test(error.message) ? "That email doesn't have an invite yet. Tap Request access below." : "Couldn't send the link: " + error.message, true);
+  $("#sentTo").textContent = email; $("#signinCard").classList.add("hidden"); $("#sentCard").classList.remove("hidden");
 };
-$("#signout").onclick = () => { if (!confirm("Sign out of LendLoom on this device?")) return; store.del("ps_token"); TOKEN = null; $("#tokenIn").value = ""; showLanding(); };
+$("#tryAgain").onclick = showSetup;
+$("#signout").onclick = async () => {
+  if (!confirm("Sign out of LendLoom on this device?")) return;
+  await sb.auth.signOut(); USER = UID = null; POSTS.clear(); IMGS.clear(); showLanding();
+};
 
 // ---------- home ----------
 async function renderHome() {
@@ -863,13 +886,13 @@ $("#freeBtn").onclick = async (e) => {
   if (hits.length) return toast(`Please remove: ${hits.join(", ")}. It can't appear in your posts.`, true);
   e.target.disabled = true;
   try {
-    const dir = `inbox/${stamp()}-${slug(head)}`;
+    const id = `${stamp()}-${slug(head)}`;
     const req = { type: "manual", post_type: fType, tag: $("#fTag").value.trim(), headline: head, subheadline: $("#fSub").value.trim(),
                   bullets, caption: cap, hashtags, layout: $("#fLayout").value, palette: $("#fPal").value, approve: $("#fApprove").checked, created: new Date().toISOString() };
-    const changes = [{ path: `${dir}/request.json`, base64: enc(JSON.stringify(req, null, 2)) }];
-    if (photo) changes.push({ path: `${dir}/photo.${photo.name.split(".").pop().toLowerCase()}`, base64: b64(photo.buf) });
-    await commit(changes, `New post: ${head}`);
-    await dispatch({ action: "manual", draft: dir.split("/")[1] });
+    const names = [];
+    if (photo) { const n = `photo.${photo.name.split(".").pop().toLowerCase()}`; await upload(filePath("inbox", id, n), photo.buf, photo.type); names.push(n); }
+    await q(sb.from("requests").insert({ user_id: UID, id, request: req, files: names }));
+    await dispatch({ action: "manual", draft: id });
     toast("Designing your post. It'll be in Drafts in about 1–2 minutes.");
     ["#fTag", "#fHead", "#fSub", "#fPoints", "#fCap", "#fTags"].forEach(id => $(id).value = "");
     $("#fApprove").checked = false; $("#photoX").click(); go("drafts");
@@ -900,11 +923,10 @@ async function submitAI(now) {
   if (!topic && !notes && !files.length) return toast("Add a topic, some details, or a file.", true);
   const btns = [$("#queueBtn"), $("#nowBtn")]; btns.forEach(b => b.disabled = true);
   try {
-    const dir = `inbox/${now ? "0000-" : ""}${stamp()}-${slug(topic || notes)}`;
+    const id = `${now ? "0000-" : ""}${stamp()}-${slug(topic || notes)}`;
     const req = { type: aiType, topic, notes, research: aiType === "topic" && $("#research").checked, created: new Date().toISOString(), files: files.map(f => f.name) };
-    const changes = files.map(f => ({ path: `${dir}/${f.name}`, base64: b64(f.buf) }));
-    changes.push({ path: `${dir}/request.json`, base64: enc(JSON.stringify(req, null, 2)) });
-    await commit(changes, `Request for Juno: ${topic || "untitled"}`);
+    for (const f of files) await upload(filePath("inbox", id, f.name), f.buf, f.type);
+    await q(sb.from("requests").insert({ user_id: UID, id, request: req, files: files.map(f => f.name) }));
     if (now) { await dispatch({ action: "generate" }); toast("Juno is on it. Your draft will be ready in a few minutes."); }
     else toast("Saved. Juno will write it up.");
     $("#topic").value = ""; $("#notes").value = ""; $("#research").checked = false; files = []; renderFiles();
@@ -941,8 +963,7 @@ async function renderDrafts() {
 async function draftCard(name) {
   const post = await getPost(name), q = QUEUE.indexOf(name);
   const img = el("img", { className: "img", alt: post.headline }); imgFor(name, img);
-  let undone = false;
-  try { undone = (await (await rawFile(`drafts/${name}/feedback.json`)).json()).some(f => !f.done); } catch {}
+  const undone = (FEEDBACK.get(name) || []).some(f => !f.done);
   const by = post.source === "written by you" ? "by you" : post.source === "weekly batch" ? "weekly batch" : "by Juno";
   const pc = post.photo_credit;
   const credit = pc ? el("div", { className: "muted small", style: "padding:6px 16px 0" }, "Photo: ",
@@ -998,12 +1019,11 @@ async function saveCaption(name, caption, btn) {
   const hits = bannedIn(caption); if (hits.length) return toast(`Please remove: ${hits.join(", ")}.`, true);
   btn.disabled = true;
   try {
-    const fresh = await (await rawFile(`drafts/${name}/post.json`)).json(); // latest copy, in case the bot changed it
+    const fresh = (await q(sb.from("drafts").select("post").eq("user_id", UID).eq("id", name).single())).post; // latest copy, in case the bot changed it
     const old = fresh.caption || "", full = fresh.full_caption || "";
     fresh.full_caption = full.startsWith(old) ? caption + full.slice(old.length) : caption + "\n\n" + full;
     fresh.caption = caption;
-    await commit([{ path: `drafts/${name}/post.json`, base64: enc(JSON.stringify(fresh, null, 2)) },
-                  { path: `drafts/${name}/caption.txt`, base64: enc(fresh.full_caption) }], `Edit caption: ${name}`);
+    await q(sb.from("drafts").update({ post: fresh, updated_at: new Date().toISOString() }).eq("user_id", UID).eq("id", name));
     POSTS.set(name, fresh); toast("Caption saved."); refreshCurrent();
   } catch (e) { toast("Couldn't save: " + e.message, true); btn.disabled = false; }
 }
@@ -1014,7 +1034,7 @@ async function saveImageText(name, edits, btn) {
   if (hits.length) return toast(`Please remove: ${hits.join(", ")}.`, true);
   btn.disabled = true;
   try {
-    await commit([{ path: `drafts/${name}/edit.json`, base64: enc(JSON.stringify(edits, null, 2)) }], `Edit image text: ${name}`);
+    await q(sb.from("drafts").update({ edit: edits, updated_at: new Date().toISOString() }).eq("user_id", UID).eq("id", name));
     await dispatch({ action: "edit", draft: name });
     toast("Saved. Redrawing the image, about a minute.");
   } catch (e) { toast("Couldn't save: " + e.message, true); btn.disabled = false; }
@@ -1044,20 +1064,24 @@ async function renderArchive() {
 async function setQueued(id, on, btn) {
   if (btn) btn.disabled = true;
   try {
+    if (on) {
+      const rows = await q(sb.from("posting_queue").select("position").eq("user_id", UID));
+      const top = Math.max(0, ...rows.map(r => r.position));
+      await q(sb.from("posting_queue").upsert({ user_id: UID, draft_id: id, position: top + 1 }, { onConflict: "user_id,draft_id" }));
+    } else {
+      await q(sb.from("posting_queue").delete().eq("user_id", UID).eq("draft_id", id));
+    }
     await loadQueue();
-    const q = QUEUE.filter(x => x !== id); if (on) q.push(id);
-    await commit([queueChange(q)], on ? `Approve ${id}` : `Unschedule ${id}`); QUEUE = q;
-    toast(on ? `Approved. It's #${q.length} in your schedule (posts at ${postTime()}).` : "Removed from your schedule.");
+    toast(on ? `Approved. It's #${QUEUE.indexOf(id) + 1} in your schedule (posts at ${postTime()}).` : "Removed from your schedule.");
     refreshCurrent();
   } catch (e) { toast("Couldn't update: " + e.message, true); if (btn) btn.disabled = false; }
 }
-async function listAll(path) { const out = []; for (const it of await listDir(path)) { if (it.type === "dir") out.push(...await listAll(it.path)); else out.push(it.path); } return out; }
 async function deleteDraft(id, published) {
   if (!confirm(published ? "Remove this from your archive? It stays on Instagram." : "Delete this draft? This can't be undone.")) return;
   try {
-    const changes = (await listAll(`drafts/${id}`)).map(p => ({ path: p, delete: true }));
-    await loadQueue(); if (QUEUE.includes(id)) changes.push(queueChange(QUEUE.filter(x => x !== id)));
-    await commit(changes, `Delete ${id}`); POSTS.delete(id); toast("Deleted."); refreshCurrent();
+    await removeFolder(filePath("drafts", id));
+    await q(sb.from("drafts").delete().eq("user_id", UID).eq("id", id)); // also leaves the schedule
+    POSTS.delete(id); IMGS.delete(id); toast("Deleted."); refreshCurrent();
   } catch (e) { toast("Couldn't delete: " + e.message, true); }
 }
 async function restyle(id, btn) {
@@ -1086,12 +1110,15 @@ async function sendFeedback(id, text, scope, remember, btn) {
   if (!text) return toast("Describe the change first.", true);
   btn.disabled = true;
   try {
-    const path = `drafts/${id}/feedback.json`;
-    let list = []; try { list = JSON.parse(await readText(path) || "[]"); } catch {}
-    list.push({ text, scope, at: new Date().toISOString() });
-    const changes = [{ path, base64: enc(JSON.stringify(list, null, 2)) }];
-    if (remember) { const n = await readText("style_notes.md"); changes.push({ path: "style_notes.md", base64: enc((n.trim() ? n.trimEnd() + "\n" : "") + "- " + text + "\n") }); }
-    await commit(changes, `Feedback on ${id}`); await dispatch({ action: "revise", draft: id });
+    const row = await q(sb.from("drafts").select("feedback").eq("user_id", UID).eq("id", id).single());
+    const list = [...(row.feedback || []), { text, scope, at: new Date().toISOString() }];
+    await q(sb.from("drafts").update({ feedback: list }).eq("user_id", UID).eq("id", id));
+    FEEDBACK.set(id, list);
+    if (remember) {
+      await loadSettings();
+      await q(sb.from("brand_settings").update({ style_notes: (STYLE.trim() ? STYLE.trimEnd() + "\n" : "") + "- " + text + "\n" }).eq("user_id", UID));
+    }
+    await dispatch({ action: "revise", draft: id });
     toast("Juno is updating it. Check back in about 2–3 minutes.");
   } catch (e) { toast("Couldn't send: " + e.message, true); btn.disabled = false; }
 }
@@ -1118,9 +1145,8 @@ async function renderSchedule() {
         el("span", { className: "muted small", textContent: `${when.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · ${postTime()}` })),
       el("button", { className: "btn ghost", textContent: "Unschedule", onclick: (e) => setQueued(id, false, e.target) })));
   });
-  const items = (await listDir("inbox")).filter(x => x.type === "dir" && x.name !== "used").sort((a, b) => a.name.localeCompare(b.name));
-  const reqs = [];
-  for (const it of items) { try { const r = await (await rawFile(`${it.path}/request.json`)).json(); if (r.type !== "manual") reqs.push({ it, r }); } catch {} }
+  let rows2 = []; try { rows2 = await q(sb.from("requests").select("id, request, files").eq("user_id", UID).eq("status", "pending").order("id")); } catch {}
+  const reqs = rows2.filter(x => x.request.type !== "manual").map(x => ({ it: x, r: { ...x.request, files: x.files } }));
   $("#reqWrap").classList.toggle("hidden", !reqs.length);
   $("#queueList").replaceChildren(...reqs.map(({ it, r }) => el("div", { className: "arch" },
     el("div", { className: "t" }, el("b", { textContent: r.topic || (r.notes || "").slice(0, 60) || "Untitled" }),
@@ -1129,7 +1155,10 @@ async function renderSchedule() {
 }
 async function removeReq(it) {
   if (!confirm("Remove this request?")) return;
-  try { await commit((await listDir(it.path)).map(f => ({ path: f.path, delete: true })), "Remove request"); toast("Removed."); renderSchedule(); }
+  try {
+    await removeFolder(filePath("inbox", it.id));
+    await q(sb.from("requests").delete().eq("user_id", UID).eq("id", it.id)); toast("Removed."); renderSchedule();
+  }
   catch (e) { toast("Couldn't remove: " + e.message, true); }
 }
 
@@ -1147,7 +1176,7 @@ async function renderSettings() {
       ? "Juno, your AI assistant, researches, writes and designs posts for you."
       : "Free: write posts yourself with unlimited designs and automatic posting. Pro adds Juno, your AI assistant: research, writing, custom designs and edits." }),
     isPro() ? null : el("div", { className: "row" }, el("button", { className: "btn pro", textContent: "Upgrade to Pro", onclick: upgrade })));
-  try { $("#styleNotes").value = await readText("style_notes.md"); } catch {}
+  $("#styleNotes").value = STYLE;
   $("#visuals").value = SETTINGS.visuals || "photos";
   renderAccounts();
   renderUsage();
@@ -1158,7 +1187,8 @@ async function renderSettings() {
   renderChips();
 }
 async function renderUsage() {
-  let rows = []; try { rows = JSON.parse((await readText("usage.json")) || "[]"); } catch {}
+  let rows = [];
+  try { rows = (await q(sb.from("usage").select("at, action, usd").eq("user_id", UID).order("at"))).map(r => ({ ...r, usd: Number(r.usd) })); } catch {}
   const box = $("#usageBox");
   if (!rows.length) { box.replaceChildren(el("div", { className: "muted small", textContent: "No Juno activity yet. Costs appear here after Juno writes or edits a post." })); return; }
   const month = new Date().toISOString().slice(0, 7);
@@ -1174,8 +1204,9 @@ async function renderUsage() {
     el("p", { className: "muted small", style: "margin:10px 2px 0", textContent: `This month: ${posts.length} post${posts.length === 1 ? "" : "s"} (${money(sum(posts))}) and ${edits.length} edit${edits.length === 1 ? "" : "s"} (${money(sum(edits))}). All time: ${money(sum(rows))} across ${rows.length} run${rows.length === 1 ? "" : "s"}.` }));
 }
 async function renderAccounts() {
-  let acc = {}; try { acc = JSON.parse((await readText("accounts.json")) || "{}"); } catch {}
-  const ig = acc.instagram;
+  let acc = {};
+  try { for (const r of await q(sb.from("connected_accounts").select("provider, username, connected, checked_at").eq("user_id", UID))) acc[r.provider] = r; } catch {}
+  const ig = acc.instagram && acc.instagram.connected ? acc.instagram : null;
   const row = (icon, name, status, ok) => el("div", { className: "arch" },
     el("div", { style: "width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--bg);flex:none", textContent: icon }),
     el("div", { className: "t" }, el("b", { textContent: name }), el("span", { className: "muted small", textContent: status })),
@@ -1194,8 +1225,7 @@ $("#checkConn").onclick = async (e) => {
 $("#saveVisuals").onclick = async (e) => {
   e.target.disabled = true;
   try {
-    await loadSettings(); SETTINGS = { ...SETTINGS, visuals: $("#visuals").value };
-    await commit([{ path: "settings.json", base64: enc(JSON.stringify(SETTINGS, null, 2) + "\n") }], "Update pictures setting");
+    await saveSettings({ visuals: $("#visuals").value });
     toast("Saved. Applies to new posts and New look.");
   } catch (err) { toast("Couldn't save: " + err.message, true); }
   e.target.disabled = false;
@@ -1211,10 +1241,8 @@ $("#saveComp").onclick = async (e) => {
   if ($("#cOn").checked && !$("#cNmls").value.trim()) return toast("Add your NMLS ID to turn on the compliance helper.", true);
   e.target.disabled = true;
   try {
-    await loadSettings();
-    SETTINGS = { ...SETTINGS, compliance: { enabled: $("#cOn").checked, states: CSTATES, nmls_id: $("#cNmls").value.trim(), company: $("#cCo").value.trim(),
-      company_nmls: $("#cCoNmls").value.trim(), equal_housing: $("#cEho").checked, disclosures: $("#cDisc").value.trim() } };
-    await commit([{ path: "settings.json", base64: enc(JSON.stringify(SETTINGS, null, 2) + "\n") }], "Update compliance helper");
+    await saveSettings({ compliance: { enabled: $("#cOn").checked, states: CSTATES, nmls_id: $("#cNmls").value.trim(), company: $("#cCo").value.trim(),
+      company_nmls: $("#cCoNmls").value.trim(), equal_housing: $("#cEho").checked, disclosures: $("#cDisc").value.trim() } });
     toast($("#cOn").checked ? "Compliance helper is on. It applies to new posts." : "Saved.");
   } catch (err) { toast("Couldn't save: " + err.message, true); }
   e.target.disabled = false;
@@ -1222,16 +1250,17 @@ $("#saveComp").onclick = async (e) => {
 $("#saveSettings").onclick = async (e) => {
   e.target.disabled = true;
   try {
-    await loadSettings();
-    SETTINGS = { ...SETTINGS, post_hour: Number($("#postHour").value), timezone: $("#tz").value, auto_publish: $("#autoPub").checked, ai_drafts: isPro() && $("#aiDrafts").checked };
-    await commit([{ path: "settings.json", base64: enc(JSON.stringify(SETTINGS, null, 2) + "\n") }], "Update settings");
+    await saveSettings({ post_hour: Number($("#postHour").value), timezone: $("#tz").value, auto_publish: $("#autoPub").checked, ai_drafts: isPro() && $("#aiDrafts").checked });
     toast(`Saved. Posts go out daily at ${postTime()}.`);
   } catch (err) { toast("Couldn't save: " + err.message, true); }
   e.target.disabled = false;
 };
 $("#saveStyle").onclick = async (e) => {
   e.target.disabled = true;
-  try { await commit([{ path: "style_notes.md", base64: enc($("#styleNotes").value.trim() + "\n") }], "Update style notes"); toast("Style notes saved."); }
+  try {
+    STYLE = $("#styleNotes").value.trim() + "\n";
+    await q(sb.from("brand_settings").update({ style_notes: STYLE, updated_at: new Date().toISOString() }).eq("user_id", UID)); toast("Style notes saved.");
+  }
   catch (err) { toast("Couldn't save: " + err.message, true); }
   e.target.disabled = false;
 };
@@ -1248,11 +1277,21 @@ async function checkForUpdate() {
 $("#updateBar").onclick = () => location.reload();
 if (location.protocol.startsWith("http")) {
   checkForUpdate();
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { checkForUpdate(); if (TOKEN && BRANCH) refreshCurrent(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { checkForUpdate(); if (UID) refreshCurrent(); } });
 }
 
 // ---------- start ----------
-if (REPO && TOKEN) connect(); else showLanding();
+// Old GitHub sign-ins aren't used anymore; clear them from this browser.
+store.del("ps_token"); store.del("ps_repo");
+if (!sb) showLanding();
+else {
+  let started = false;
+  sb.auth.onAuthStateChange((event, session) => {
+    if (session && session.user && !started) { started = true; connect(session.user); }
+    else if (!session && event === "SIGNED_OUT") { started = false; }
+  });
+  sb.auth.getSession().then(({ data }) => { if (!data.session) showLanding(); });
+}
 </script>
 </body>
 </html>
