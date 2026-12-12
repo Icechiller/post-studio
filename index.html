@@ -517,6 +517,12 @@
       <div class="row"><button class="btn soft" id="saveVisuals">Save</button></div>
     </div>
 
+    <div class="card">
+      <h2>Juno usage</h2>
+      <p class="muted small" style="margin:2px 0 10px">What Juno's work costs in Claude credits, logged automatically on every post and edit.</p>
+      <div id="usageBox"></div>
+    </div>
+
     <div class="card" id="planCard"></div>
     <div class="card">
       <h2>Style notes</h2>
@@ -595,7 +601,7 @@
 <div id="toast" class="toast hidden"></div>
 
 <script>
-const VERSION = "2026-12-12.1"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-12.2"; // bump on every change so open copies know to refresh
 const WORKFLOW = "daily-post.yml";
 const API = "https://api.github.com";
 const ACTIVE_DAYS = 14; // drafts older than this (or already posted) move to the Archive
@@ -952,7 +958,7 @@ async function draftCard(name) {
     el("div", { className: "body" },
       el("div", { className: "top" },
         el("span", { className: "pill" + (q >= 0 ? " ok" : ""), textContent: q >= 0 ? `✓ Scheduled #${q + 1}` : "Needs review" }),
-        el("span", { className: "muted small", textContent: `${niceDate(name)} · ${by}` })),
+        el("span", { className: "muted small", textContent: `${niceDate(name)} · ${by}` + (post.ai_cost ? ` · Juno cost $${post.ai_cost.usd.toFixed(2)}` : "") })),
       el("div", { className: "title", textContent: post.headline }),
       el("pre", { textContent: post.full_caption, style: "max-height:150px" }),
       undone ? el("div", { className: "working", textContent: "⏳ Updating this draft…" }) : null,
@@ -1144,11 +1150,28 @@ async function renderSettings() {
   try { $("#styleNotes").value = await readText("style_notes.md"); } catch {}
   $("#visuals").value = SETTINGS.visuals || "photos";
   renderAccounts();
+  renderUsage();
   const c = SETTINGS.compliance || {};
   CSTATES = [...(c.states || [])];
   $("#cOn").checked = !!c.enabled; $("#cNmls").value = c.nmls_id || ""; $("#cCoNmls").value = c.company_nmls || "";
   $("#cCo").value = c.company || ""; $("#cEho").checked = c.equal_housing !== false; $("#cDisc").value = c.disclosures || "";
   renderChips();
+}
+async function renderUsage() {
+  let rows = []; try { rows = JSON.parse((await readText("usage.json")) || "[]"); } catch {}
+  const box = $("#usageBox");
+  if (!rows.length) { box.replaceChildren(el("div", { className: "muted small", textContent: "No Juno activity yet. Costs appear here after Juno writes or edits a post." })); return; }
+  const month = new Date().toISOString().slice(0, 7);
+  const m = rows.filter(r => (r.at || "").startsWith(month));
+  const sum = (xs) => xs.reduce((t, r) => t + (r.usd || 0), 0);
+  const posts = m.filter(r => r.action === "generate"), edits = m.filter(r => r.action === "revise");
+  const allPosts = rows.filter(r => r.action === "generate");
+  const avg = allPosts.length ? sum(allPosts) / allPosts.length : 0;
+  const money = (n) => "$" + n.toFixed(2);
+  const stat = (big, label) => el("div", { className: "stat", style: "box-shadow:none" }, el("b", { textContent: big, style: "font-size:22px" }), el("span", { textContent: label }));
+  box.replaceChildren(
+    el("div", { className: "stats" }, stat(money(sum(m)), "This month"), stat(String(posts.length), "Posts written"), stat(allPosts.length ? money(avg) : "–", "Avg per post")),
+    el("p", { className: "muted small", style: "margin:10px 2px 0", textContent: `This month: ${posts.length} post${posts.length === 1 ? "" : "s"} (${money(sum(posts))}) and ${edits.length} edit${edits.length === 1 ? "" : "s"} (${money(sum(edits))}). All time: ${money(sum(rows))} across ${rows.length} run${rows.length === 1 ? "" : "s"}.` }));
 }
 async function renderAccounts() {
   let acc = {}; try { acc = JSON.parse((await readText("accounts.json")) || "{}"); } catch {}
