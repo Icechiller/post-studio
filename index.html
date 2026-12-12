@@ -193,6 +193,29 @@
   .faq p { color: var(--muted); margin: 10px 0 0; font-size: 15px; }
   .lp footer { border-top: 1px solid var(--line); padding: 26px 4px 40px; font-size: 13px; color: var(--faint); }
   .lp footer a { color: var(--muted); }
+  .av { width: 48px; height: 48px; flex: none; display: block; }
+  .av.sm { width: 36px; height: 36px; } .av.lg { width: 64px; height: 64px; }
+  .roster { background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 24px 60px rgba(16,24,40,.16); padding: 20px; max-width: 420px; margin: 0 auto; }
+  .roster h4 { margin: 0 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .roster .r { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .roster .r:first-of-type { border-top: 0; }
+  .roster .r b { display: block; font-size: 15px; } .roster .r span.role { font-size: 13px; color: var(--muted); }
+  .roster .r .pill { margin-left: auto; }
+  .work { display: flex; gap: 8px; align-items: center; margin-top: 12px; padding: 12px; background: var(--accent-soft); border-radius: 14px; font-size: 13px; }
+  .team { display: grid; gap: 14px; }
+  @media (min-width: 720px) { .team { grid-template-columns: repeat(3, 1fr); } }
+  .agent { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+  .agent .hd { display: flex; gap: 12px; align-items: center; }
+  .agent .hd b { display: block; font-size: 18px; } .agent .hd span { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .agent p { color: var(--muted); font-size: 14px; margin: 12px 0 14px; flex: 1; }
+  .agent.live { border: 2px solid var(--accent); }
+  .spot { display: grid; gap: 26px; align-items: center; }
+  @media (min-width: 860px) { .spot { grid-template-columns: 1fr 1fr; } }
+  .spot ul { padding-left: 0; list-style: none; margin: 14px 0 0; }
+  .spot li { padding: 7px 0 7px 28px; position: relative; font-size: 15px; }
+  .spot li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 800; }
+  .plans3 { display: grid; gap: 14px; }
+  @media (min-width: 860px) { .plans3 { grid-template-columns: repeat(3, 1fr); } }
   .linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; font-size: inherit; }
 
   dialog.dlg { border: 0; border-radius: 20px; padding: 0; max-width: 680px; width: calc(100% - 24px); background: var(--card); color: var(--text); }
@@ -211,7 +234,7 @@
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="junoIcon" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#2BB3A3"/><path d="M32 12l5 13.2L50 30l-13 4.8L32 48l-5-13.2L14 30l13-4.8z" fill="#F2A93B"/><circle cx="47" cy="15" r="3.2" fill="#FBF7F0"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="av-juno" viewBox="0 0 64 64"><rect width="64" height="64" rx="19" fill="#2BB3A3"/><g transform="translate(14 14) scale(1.5)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z M15 9a4 4 0 0 1 0 6 M18 6.5a7.5 7.5 0 0 1 0 11"/></g><path d="M51 7l1.6 4.2L57 13l-4.4 1.6L51 19l-1.6-4.4L45 13l4.4-1.8z" fill="#FBF7F0"/></symbol><symbol id="av-remy" viewBox="0 0 64 64"><rect width="64" height="64" rx="19" fill="#4361EE"/><g transform="translate(14 14) scale(1.5)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></g><path d="M51 7l1.6 4.2L57 13l-4.4 1.6L51 19l-1.6-4.4L45 13l4.4-1.8z" fill="#FBF7F0"/></symbol><symbol id="av-wren" viewBox="0 0 64 64"><rect width="64" height="64" rx="19" fill="#E9972B"/><g transform="translate(14 14) scale(1.5)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z M8.5 10h7 M8.5 13h4"/></g><path d="M51 7l1.6 4.2L57 13l-4.4 1.6L51 19l-1.6-4.4L45 13l4.4-1.8z" fill="#FBF7F0"/></symbol><symbol id="av-archie" viewBox="0 0 64 64"><rect width="64" height="64" rx="19" fill="#E76F51"/><g transform="translate(14 14) scale(1.5)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.3-4.3 M8 11h6 M11 8v6"/></g><path d="M51 7l1.6 4.2L57 13l-4.4 1.6L51 19l-1.6-4.4L45 13l4.4-1.8z" fill="#FBF7F0"/></symbol><symbol id="av-tally" viewBox="0 0 64 64"><rect width="64" height="64" rx="19" fill="#7A5AF8"/><g transform="translate(14 14) scale(1.5)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V12 M10 20V6 M16 20v-9 M22 20V3"/></g><path d="M51 7l1.6 4.2L57 13l-4.4 1.6L51 19l-1.6-4.4L45 13l4.4-1.8z" fill="#FBF7F0"/></symbol><symbol id="av-hazel" viewBox="0 0 64 64"><rect width="64" height="64" rx="19" fill="#3E9B6E"/><g transform="translate(14 14) scale(1.5)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6a1 1 0 0 1 1 1v2H8V4a1 1 0 0 1 1-1z M8 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2 M9 14l2 2 4-4"/></g><path d="M51 7l1.6 4.2L57 13l-4.4 1.6L51 19l-1.6-4.4L45 13l4.4-1.8z" fill="#FBF7F0"/></symbol></svg>
 <div id="updateBar" class="hidden">Update available. Tap to refresh.</div>
 <header>
   <div class="brandmark"><svg width="34" height="34" viewBox="0 0 120 120" aria-hidden="true"><path d="M20 51 L60 17 L100 51" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><rect x="27" y="67" width="17" height="38" rx="3.5" fill="#2BB3A3"/><rect x="27" y="88" width="66" height="17" rx="3.5" fill="#2BB3A3"/><rect x="27" y="47" width="66" height="17" rx="3.5" fill="#F2A93B"/><rect x="76" y="47" width="17" height="38" rx="3.5" fill="#F2A93B"/><circle cx="60" cy="71" r="6.8" fill="currentColor"/><path d="M56.3 73 L63.7 73 L65.8 87 Q66.1 89 64.1 89 L55.9 89 Q53.9 89 54.2 87 Z" fill="currentColor"/></svg></div>
@@ -225,76 +248,89 @@
   <div id="landing" class="lp hidden">
     <section class="lp-hero">
       <div>
-        <span class="eyebrow">Instagram marketing for mortgage pros</span>
-        <h1>Your social media, <span>on autopilot.</span></h1>
-        <p class="lead">Create polished, on-brand posts in minutes. Schedule a week or a month in one sitting, and LendLoom publishes them for you every day.</p>
-        <div class="ctas"><button class="btn primary getStarted">Get started free</button><a class="btn soft" href="#how">See how it works</a></div>
+        <span class="eyebrow">AI employees for mortgage professionals</span>
+        <h1>Your mortgage business, <span>fully staffed.</span></h1>
+        <p class="lead">Build a team of AI employees that market your business, follow up with your clients and keep your pipeline moving, so you can focus on closing loans.</p>
+        <div class="ctas"><button class="btn primary getStarted">Get started free</button><a class="btn soft" href="#team">Meet the team</a></div>
         <p class="fine">Free plan · No credit card · Cancel anytime</p>
       </div>
-      <div class="stack"><img src="assets/sample-1.jpg" alt="Example post: Helping first-time buyers get the keys"><img src="assets/sample-2.jpg" alt="Example post: Rental income can do the qualifying"><img src="assets/sample-3.jpg" alt="Example post: Clear to close in 9 days"></div>
-    </section>
-
-    <section id="how">
-      <div class="center"><h2 class="big">Set it and forget it</h2><p class="sub">Log in once a week or once a month, line up your posts, and you're done.</p></div>
-      <div class="grid3">
-        <div class="feat"><div class="step-n">1</div><b>Create</b><p>Type a headline and caption, or add a photo. LendLoom designs a polished graphic for you.</p></div>
-        <div class="feat"><div class="step-n">2</div><b>Schedule</b><p>Approve your posts and pick a time. Line up a week or a month at once.</p></div>
-        <div class="feat"><div class="step-n">3</div><b>Relax</b><p>One post goes out every day at your time, automatically. No reminders, no logging in.</p></div>
+      <div class="roster">
+        <h4>Your team</h4>
+        <div class="r"><svg class="av sm" aria-hidden="true"><use href="#av-juno"/></svg><div><b>Juno</b><span class="role">Marketing Manager</span></div><span class="pill ok">Working</span></div><div class="r"><svg class="av sm" aria-hidden="true"><use href="#av-remy"/></svg><div><b>Remy</b><span class="role">Receptionist</span></div><span class="pill">Joining soon</span></div><div class="r"><svg class="av sm" aria-hidden="true"><use href="#av-wren"/></svg><div><b>Wren</b><span class="role">Relationship Manager</span></div><span class="pill">Joining soon</span></div><div class="r"><svg class="av sm" aria-hidden="true"><use href="#av-archie"/></svg><div><b>Archie</b><span class="role">Scenario Researcher</span></div><span class="pill">Joining soon</span></div>
+        <div class="work"><svg class="av sm" aria-hidden="true"><use href="#av-juno"/></svg><span><b>Juno</b> scheduled this week's posts. Next one goes out at 9 AM.</span></div>
       </div>
     </section>
 
-    <section>
-      <div class="center"><span class="eyebrow">Free plan</span><h2 class="big" style="margin-top:12px">Everything you need to stay consistent</h2><p class="sub">Showing up every day builds trust. LendLoom makes it effortless.</p></div>
-      <div class="grid3">
-        <div class="feat"><div class="ic">🗓️</div><b>Automatic daily posting</b><p>Pick your posting time once. Approved posts publish on their own, one per day.</p></div>
-        <div class="feat"><div class="ic">🎨</div><b>Designs that stand out</b><p>Illustrated and photo layouts in eight color palettes. Shuffle for a new look in one tap.</p></div>
-        <div class="feat"><div class="ic">📸</div><b>Your photos, your brand</b><p>Add a listing, team or event photo. Your name, handle and disclaimer go on every post.</p></div>
-        <div class="feat"><div class="ic">📱</div><b>Runs from your phone</b><p>Create, approve and reschedule from anywhere. No software to install.</p></div>
-        <div class="feat"><div class="ic">🎉</div><b>Client shoutouts</b><p>Celebrate fast closings and milestones with ready-made celebration designs.</p></div>
-        <div class="feat"><div class="ic">🛡️</div><b>Brand guardrails</b><p>Block words and names you never want in a post, and add your standard disclaimer automatically.</p></div>
-      </div>
+    <section id="team">
+      <div class="center"><h2 class="big">Meet your AI team</h2><p class="sub">Each AI employee has one job and does it every day. Juno is in early access now; the rest of the team is on the way.</p></div>
+      <div class="team"><div class="agent live"><div class="hd"><svg class="av" aria-hidden="true"><use href="#av-juno"/></svg><div><b>Juno</b><span>Marketing Manager</span></div></div><p>Follows industry news, writes and designs on-brand posts, and publishes them on your schedule.</p><div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><span class="pill ok">Early access</span><button class="btn primary getStarted">Start with Juno</button></div></div><div class="agent"><div class="hd"><svg class="av" aria-hidden="true"><use href="#av-remy"/></svg><div><b>Remy</b><span>Receptionist</span></div></div><p>Answers your calls when you're busy, takes messages and books callbacks, so no lead goes to voicemail.</p><div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><span class="pill">Coming soon</span><button class="btn soft waitlist" data-agent="Remy">Join the waitlist</button></div></div><div class="agent"><div class="hd"><svg class="av" aria-hidden="true"><use href="#av-wren"/></svg><div><b>Wren</b><span>Relationship Manager</span></div></div><p>Follows up with past clients and referral partners: check-ins, birthdays and anniversaries, so no one slips away.</p><div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><span class="pill">Coming soon</span><button class="btn soft waitlist" data-agent="Wren">Join the waitlist</button></div></div><div class="agent"><div class="hd"><svg class="av" aria-hidden="true"><use href="#av-archie"/></svg><div><b>Archie</b><span>Scenario Researcher</span></div></div><p>Summarizes guidelines and helps you think through tricky scenarios in seconds.</p><div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><span class="pill">Coming soon</span><button class="btn soft waitlist" data-agent="Archie">Join the waitlist</button></div></div><div class="agent"><div class="hd"><svg class="av" aria-hidden="true"><use href="#av-tally"/></svg><div><b>Tally</b><span>Call Coach</span></div></div><p>Scores your calls and gives you clear tips to win more conversations.</p><div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><span class="pill">Coming soon</span><button class="btn soft waitlist" data-agent="Tally">Join the waitlist</button></div></div><div class="agent"><div class="hd"><svg class="av" aria-hidden="true"><use href="#av-hazel"/></svg><div><b>Hazel</b><span>Application Assistant</span></div></div><p>Keeps applications moving with checklists, missing-item reminders and status updates.</p><div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><span class="pill">Coming soon</span><button class="btn soft waitlist" data-agent="Hazel">Join the waitlist</button></div></div></div>
     </section>
 
-    <section>
+    <section id="juno">
       <div class="probox">
-        <div class="center"><svg class="juno xl" aria-hidden="true"><use href="#junoIcon"/></svg><br><span class="eyebrow" style="background:#ffffff22;color:#fff;margin-top:12px">Pro · coming soon</span>
-          <h2 class="big" style="margin-top:12px;color:#fff">Meet Juno, your AI marketing assistant</h2>
-          <p class="sub">Juno writes, designs and posts for you, every single day. It's like having a marketing coordinator who never takes a day off.</p></div>
-        <div class="grid3">
-          <div class="feat"><div class="ic">📰</div><b>Writes from industry news</b><p>Researches public news and data from sources like FHFA, Fannie Mae and FHA, and turns it into posts.</p></div>
-          <div class="feat"><div class="ic">⚡</div><b>New posts automatically</b><p>A fresh, on-brand draft every day, written and designed for you.</p></div>
-          <div class="feat"><div class="ic">⏰</div><b>Fully hands-off posting</b><p>Posts daily on your schedule without any input from you, unless you tell it otherwise.</p></div>
-          <div class="feat"><div class="ic">✏️</div><b>Just ask Juno</b><p>“Make it shorter” or “use a white background”. Juno redoes the post for you.</p></div>
-          <div class="feat"><div class="ic">📎</div><b>Works from your files</b><p>Drop in a flyer or guideline PDF and get a post that explains it.</p></div>
-          <div class="feat"><div class="ic">✨</div><b>One-of-a-kind designs</b><p>Custom layouts made for each post, not just templates.</p></div>
+        <div class="spot">
+          <div>
+            <div style="display:flex;gap:14px;align-items:center"><svg class="av lg" aria-hidden="true"><use href="#av-juno"/></svg><div><span class="eyebrow" style="background:#ffffff22;color:#fff">Early access</span>
+              <h2 class="big" style="margin:8px 0 0;color:#fff">Juno, your Marketing Manager</h2></div></div>
+            <p class="sub" style="margin:14px 0 0;text-align:left">Juno keeps your social media consistent without you lifting a finger.</p>
+            <ul style="color:#fff">
+              <li>Researches industry news from sources like FHFA, Fannie Mae and FHA</li>
+              <li>Writes posts in your voice and designs them with real photos</li>
+              <li>Posts every day on your schedule, hands-off unless you step in</li>
+              <li>Takes feedback like “make it shorter” and redoes the post</li>
+              <li>Follows your compliance rules and disclaimers</li>
+            </ul>
+          </div>
+          <div class="stack"><img src="assets/sample-1.jpg" alt="Example post by Juno: Helping first-time buyers get the keys"><img src="assets/sample-2.jpg" alt="Example post by Juno: Rental income can do the qualifying"><img src="assets/sample-3.jpg" alt="Example post by Juno: Clear to close in 9 days"></div>
         </div>
       </div>
     </section>
 
+    <section id="how">
+      <div class="center"><h2 class="big">Hire. Train. Relax.</h2><p class="sub">Your AI team works like real employees, minus the payroll.</p></div>
+      <div class="grid3">
+        <div class="feat"><div class="step-n">1</div><b>Hire</b><p>Pick the AI employees you need. Start free and add Pro when you're ready.</p></div>
+        <div class="feat"><div class="step-n">2</div><b>Train</b><p>Tell them your brand, style and rules once. Disclaimers and compliance guardrails are built in.</p></div>
+        <div class="feat"><div class="step-n">3</div><b>Relax</b><p>They work every day. Approve their work from your phone, or let them run on their own.</p></div>
+      </div>
+    </section>
+
     <section>
-      <div class="center"><h2 class="big">Simple pricing</h2><p class="sub">Start free. Upgrade when you want Juno to do the writing.</p></div>
-      <div class="plans">
+      <div class="center"><span class="eyebrow">Free plan</span><h2 class="big" style="margin-top:12px">Start free with Juno's studio</h2><p class="sub">Write posts yourself and let LendLoom design and publish them. Free, forever.</p></div>
+      <div class="grid3">
+        <div class="feat"><div class="ic">🗓️</div><b>Set it and forget it</b><p>Log in once a week or month, line up your posts, and they publish daily at your time.</p></div>
+        <div class="feat"><div class="ic">🏡</div><b>Designs with real homes</b><p>Polished layouts with real house photos, or your own pictures. Shuffle for a new look in one tap.</p></div>
+        <div class="feat"><div class="ic">🛡️</div><b>Brand guardrails</b><p>Your disclaimer on every post, plus blocked words you never want to appear.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="center"><h2 class="big">Simple pricing</h2><p class="sub">Start free. Hire AI employees as your business grows.</p></div>
+      <div class="plans3">
         <div class="plan"><b>Free</b><div class="price">$0</div><div class="muted small">Forever</div>
-          <ul><li>Unlimited posts you write</li><li>Automatic daily posting</li><li>Illustrated & photo designs</li><li>Scheduling & approvals on your phone</li><li>Brand guardrails & disclaimers</li></ul>
+          <ul><li>Unlimited posts you write</li><li>Automatic daily posting</li><li>Designs with real photos</li><li>Approvals from your phone</li><li>Disclaimers & brand guardrails</li></ul>
           <div class="row"><button class="btn primary getStarted">Get started free</button></div></div>
-        <div class="plan hi"><b>Pro with Juno</b> <svg class="juno" aria-hidden="true"><use href="#junoIcon"/></svg> <span class="pill pro">Coming soon</span><div class="price" id="lpProPrice">Soon</div><div class="muted small">Everything in Free, plus your AI assistant:</div>
-          <ul><li>Posts written from industry news & data</li><li>A new post every day, automatically</li><li>Fully hands-off daily posting</li><li>Edit any post by describing the change</li><li>Custom one-of-a-kind designs</li></ul>
-          <div class="row"><button class="btn pro waitlist">Join the waitlist</button></div></div>
+        <div class="plan hi"><b>Pro with Juno</b> <span class="pill pro">Early access</span><div class="price" id="lpProPrice">Soon</div><div class="muted small">Everything in Free, plus your Marketing Manager:</div>
+          <ul><li>Posts written from industry news</li><li>A new post every day, automatically</li><li>Fully hands-off posting</li><li>Edits by just asking</li><li>Custom one-of-a-kind designs</li></ul>
+          <div class="row"><button class="btn pro waitlist" data-agent="Juno">Join the waitlist</button></div></div>
+        <div class="plan"><b>Full team</b> <span class="pill">Coming soon</span><div class="price">Soon</div><div class="muted small">Your whole AI staff:</div>
+          <ul><li>Juno, Marketing Manager</li><li>Remy, Receptionist</li><li>Wren, Relationship Manager</li><li>Archie, Scenario Researcher</li><li>Tally & Hazel, as they join</li></ul>
+          <div class="row"><button class="btn soft waitlist" data-agent="the full team">Join the waitlist</button></div></div>
       </div>
     </section>
 
     <section class="faq">
       <div class="center"><h2 class="big">Questions</h2></div>
+      <details><summary>What is an AI employee?</summary><p>An AI assistant with one specific job, like marketing or answering calls, that works every day on its own. You set it up once, then review its work or let it run.</p></details>
+      <details><summary>Will they replace my team?</summary><p>No. They take over the repetitive work so you and your team can spend more time with clients and closing loans.</p></details>
       <details><summary>Is the free plan really free?</summary><p>Yes. Writing your own posts, the designs, scheduling and automatic posting are all free, with no trial period.</p></details>
-      <details><summary>Which social networks does it post to?</summary><p>Instagram (Business or Creator accounts) today. More networks are on the roadmap.</p></details>
-      <details><summary>Will it keep my posts compliant?</summary><p>LendLoom includes optional tools that help, like automatic disclaimers, licensing details and blocked words. But you're always responsible for what you approve, so review every post and follow your state's rules and your company's policies. See the <button class="linkbtn openTerms">Terms & disclaimer</button>.</p></details>
-      <details><summary>What is Juno?</summary><p>Juno is the AI marketing assistant in LendLoom Pro. It follows industry news, writes posts in your voice, designs them and schedules them for you.</p></details>
-      <details><summary>Do I have to approve every post?</summary><p>On the free plan, you approve each post you write. With Pro you can let Juno post on its own, or keep approving. Your choice.</p></details>
-      <details><summary>Can I cancel Pro anytime?</summary><p>Yes. You'll keep everything in the free plan.</p></details>
+      <details><summary>When will the rest of the team be available?</summary><p>Juno is in early access now. The others are in development. Join a waitlist and we'll let you know as each one joins.</p></details>
+      <details><summary>Which social networks does Juno post to?</summary><p>Instagram (Business or Creator accounts) today. Facebook and LinkedIn are next.</p></details>
+      <details><summary>Will it keep my posts compliant?</summary><p>LendLoom includes optional tools that help, like automatic disclaimers, licensing details and blocked words. But you're always responsible for what's posted, so review the work and follow your state's rules and your company's policies. See the <button class="linkbtn openTerms">Terms & disclaimer</button>.</p></details>
     </section>
 
     <footer>
-      <p>LendLoom is a social media scheduling and design tool. It doesn't provide legal, compliance or lending advice and isn't affiliated with any mortgage lender. Users are responsible for reviewing their posts and complying with all laws and regulations that apply to them. <button class="linkbtn openTerms">Terms & disclaimer</button></p>
+      <p>LendLoom is a software platform of AI assistants for mortgage professionals. It doesn't provide legal, compliance or lending advice and isn't affiliated with any mortgage lender. Users are responsible for reviewing their posts and complying with all laws and regulations that apply to them. <button class="linkbtn openTerms">Terms & disclaimer</button></p>
       <p>© <span id="yr"></span> LendLoom</p>
     </footer>
   </div>
@@ -329,6 +365,12 @@
       <div class="stat" data-go="schedule"><b id="stQueued">–</b><span>Scheduled</span></div>
       <div class="stat" data-go="drafts" data-archive="1"><b id="stPosted">–</b><span>Posted</span></div>
     </div>
+    <div class="card" style="margin-top:14px">
+      <h2>Your AI team</h2>
+      <p class="muted small" style="margin:2px 0 6px">AI employees that handle the work for you.</p>
+      <div class="arch"><svg class="av sm" aria-hidden="true"><use href="#av-juno"/></svg><div class="t"><b>Juno</b><span class="muted small">Marketing Manager</span></div><span class="pill" id="junoStatus">Pro</span></div><div class="arch"><svg class="av sm" aria-hidden="true"><use href="#av-remy"/></svg><div class="t"><b>Remy</b><span class="muted small">Receptionist</span></div><span class="pill">Coming soon</span></div><div class="arch"><svg class="av sm" aria-hidden="true"><use href="#av-wren"/></svg><div class="t"><b>Wren</b><span class="muted small">Relationship Manager</span></div><span class="pill">Coming soon</span></div><div class="arch"><svg class="av sm" aria-hidden="true"><use href="#av-archie"/></svg><div class="t"><b>Archie</b><span class="muted small">Scenario Researcher</span></div><span class="pill">Coming soon</span></div><div class="arch"><svg class="av sm" aria-hidden="true"><use href="#av-tally"/></svg><div class="t"><b>Tally</b><span class="muted small">Call Coach</span></div><span class="pill">Coming soon</span></div><div class="arch"><svg class="av sm" aria-hidden="true"><use href="#av-hazel"/></svg><div class="t"><b>Hazel</b><span class="muted small">Application Assistant</span></div><span class="pill">Coming soon</span></div>
+      <div class="row"><button class="btn soft" id="teamJuno">Work with Juno</button></div>
+    </div>
     <div class="card" id="guide" style="margin-top:14px">
       <h2>How it works</h2>
       <ol class="steps">
@@ -346,7 +388,7 @@
     <p class="page-sub">Make a post. It shows up in Drafts for you to approve.</p>
     <div class="seg" id="mode" style="margin-bottom:14px">
       <button data-v="free" class="on">Write it myself</button>
-      <button data-v="ai"><svg class="juno" aria-hidden="true"><use href="#junoIcon"/></svg> Juno writes it <span class="pill pro" style="padding:1px 7px;margin-left:4px">PRO</span></button>
+      <button data-v="ai"><svg class="juno" aria-hidden="true"><use href="#av-juno"/></svg> Juno writes it <span class="pill pro" style="padding:1px 7px;margin-left:4px">PRO</span></button>
     </div>
 
     <div id="freeForm" class="card">
@@ -387,7 +429,7 @@
     </div>
 
     <div id="aiLocked" class="card procard hidden">
-      <div style="display:flex;gap:12px;align-items:center"><svg class="juno lg" aria-hidden="true"><use href="#junoIcon"/></svg><div><span class="pill pro">PRO</span>
+      <div style="display:flex;gap:12px;align-items:center"><svg class="juno lg" aria-hidden="true"><use href="#av-juno"/></svg><div><span class="pill pro">PRO</span>
       <h2 style="margin:4px 0 0">Meet Juno, your AI assistant</h2></div></div>
       <p class="muted small" style="margin:10px 0 0">Give Juno a topic, notes or a guideline PDF. It researches, writes and designs a polished post for you.</p>
       <ul>
@@ -553,7 +595,7 @@
 <div id="toast" class="toast hidden"></div>
 
 <script>
-const VERSION = "2026-12-08.3"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-12.1"; // bump on every change so open copies know to refresh
 const WORKFLOW = "daily-post.yml";
 const API = "https://api.github.com";
 const ACTIVE_DAYS = 14; // drafts older than this (or already posted) move to the Archive
@@ -698,6 +740,7 @@ function refreshCurrent() {
 $$("nav.tabs button").forEach(b => b.onclick = () => go(b.dataset.tab));
 document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); go(g.dataset.go, { archive: !!g.dataset.archive }); } });
 $$(".upgrade").forEach(b => b.onclick = upgrade);
+$("#teamJuno").onclick = () => { go("create"); setMode("ai"); };
 
 // ---------- landing + sign in ----------
 $("#yr").textContent = new Date().getFullYear();
@@ -712,12 +755,12 @@ function showSetup() {
   document.querySelector("main").style.maxWidth = ""; $("#repoIn").value = REPO || "";
   $("#agree").checked = store.get("ps_terms") === TERMS_VERSION; window.scrollTo(0, 0);
 }
-function request(kind) {
+function request(kind, agent) {
   if (!CONTACT_EMAIL) return toast("Sign-ups open soon. Already have an account? Tap Sign in.");
-  location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(kind === "pro" ? "LendLoom Pro waitlist" : "LendLoom: get started")}`;
+  location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(kind === "pro" ? `LendLoom waitlist: ${agent || "Pro"}` : "LendLoom: get started")}`;
 }
 $$(".getStarted").forEach(b => b.onclick = () => request("free"));
-$$(".waitlist").forEach(b => b.onclick = () => request("pro"));
+$$(".waitlist").forEach(b => b.onclick = () => request("pro", b.dataset.agent));
 $("#hdrSignin").onclick = showSetup;
 $("#backToLanding").onclick = showLanding;
 document.addEventListener("click", (e) => { if (e.target.closest(".openTerms")) { e.preventDefault(); $("#termsDlg").showModal(); } });
@@ -777,6 +820,8 @@ async function renderHome() {
   $("#g2").classList.toggle("done", QUEUE.length > 0 || postedCount > 0);
   $("#g3").classList.toggle("done", postedCount > 0);
   $("#guide").classList.toggle("hidden", postedCount >= 3);
+  $("#junoStatus").textContent = isPro() ? "Working" : "Pro";
+  $("#junoStatus").className = "pill" + (isPro() ? " ok" : " pro");
 }
 
 // ---------- create ----------
