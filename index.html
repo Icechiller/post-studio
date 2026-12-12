@@ -601,7 +601,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-const VERSION = "2026-12-12.3"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-12.4"; // bump on every change so open copies know to refresh
 // Supabase project (Project Settings → API). The anon key is meant to be public: row-level security
 // in the database decides what each signed-in tester can see.
 const SUPABASE_URL = "https://tmapnsejpdqgunacuykp.supabase.co";
@@ -808,7 +808,7 @@ $("#connect").onclick = async (e) => {
   e.target.disabled = true;
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.href.split("#")[0] } });
   e.target.disabled = false;
-  if (error) return toast(/signups? not allowed|not found/i.test(error.message) ? "That email doesn't have an invite yet. Tap Request access below." : "Couldn't send the link: " + error.message, true);
+  if (error) return toast(/signups? not allowed|not found/i.test(error.message) ? "No active invite for that email. If you were invited, open the invite email and tap Accept first. Otherwise tap Request access below." : "Couldn't send the link: " + error.message, true);
   $("#sentTo").textContent = email; $("#signinCard").classList.add("hidden"); $("#sentCard").classList.remove("hidden");
 };
 $("#tryAgain").onclick = showSetup;
