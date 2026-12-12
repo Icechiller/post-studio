@@ -503,9 +503,27 @@
     </div>
     <div class="card">
       <h2>Connected accounts</h2>
-      <p class="muted small" style="margin:2px 0 6px">Where your posts are published.</p>
+      <p class="muted small" style="margin:2px 0 6px">Where your posts are published. You log in on Instagram's own page; LendLoom never sees your password.</p>
       <div id="acctList"></div>
+      <p class="muted small hidden" id="igHelp" style="margin:10px 2px 0">Needs an Instagram <b>Business or Creator</b> account. During the beta, accept LendLoom's tester invite first in Instagram: Settings → Website permissions → Apps and websites → Tester invites.</p>
       <div class="row"><button class="btn soft" id="checkConn">Check connection</button></div>
+    </div>
+    <div class="card" id="brandCard">
+      <h2>Your brand</h2>
+      <p class="muted small" style="margin:2px 0 6px">Shown on every post Juno designs for you.</p>
+      <label class="f" for="bName">Name and title <span class="hint">e.g. Jane Doe | Loan Officer</span></label>
+      <input id="bName" type="text" maxlength="60">
+      <label class="f" for="bHandle">Instagram handle</label>
+      <input id="bHandle" type="text" maxlength="40" placeholder="@yourhandle" autocapitalize="off">
+      <div style="display:flex;gap:10px">
+        <div style="flex:1"><label class="f" for="bPrimary">Main color</label><input id="bPrimary" type="color" style="width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg)"></div>
+        <div style="flex:1"><label class="f" for="bAccent">Accent color</label><input id="bAccent" type="color" style="width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg)"></div>
+      </div>
+      <label class="f" for="bFooter">Disclaimer <span class="hint">added to every caption and design</span></label>
+      <textarea id="bFooter" style="min-height:70px" maxlength="300"></textarea>
+      <label class="f" for="bTags">Hashtags on every post</label>
+      <input id="bTags" type="text" placeholder="#LoanOfficer #FirstTimeHomebuyer">
+      <div class="row"><button class="btn soft" id="saveBrand">Save brand</button></div>
     </div>
 
     <div class="card">
@@ -601,7 +619,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-const VERSION = "2026-12-12.4"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-12.5"; // bump on every change so open copies know to refresh
 // Supabase project (Project Settings → API). The anon key is meant to be public: row-level security
 // in the database decides what each signed-in tester can see.
 const SUPABASE_URL = "https://tmapnsejpdqgunacuykp.supabase.co";
@@ -619,7 +637,7 @@ const CONFIGURED = /^https:\/\//.test(SUPABASE_URL) && window.supabase;
 const sb = CONFIGURED ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, detectSessionInUrl: true } }) : null;
 let USER = null, UID = null;
 let SETTINGS = { post_hour: 9, timezone: "America/New_York", auto_publish: false, ai_drafts: false, plan: "free" };
-let NEVER = [], QUEUE = [], DIRS = [], STYLE = "", FEEDBACK = new Map();
+let NEVER = [], QUEUE = [], DIRS = [], STYLE = "", FEEDBACK = new Map(), CONFIG = {};
 const POSTS = new Map(), IMGS = new Map();
 const isPro = () => SETTINGS.plan === "pro";
 const CONTACT_EMAIL = ["icechilleryt8305", "gmail.com"].join("@"); // TEMPORARY personal email; replace with a business email before public launch (split to slow down spam scrapers)
@@ -694,7 +712,8 @@ async function loadSettings() {
       q(sb.from("brand_settings").select("settings, config, style_notes").eq("user_id", UID).maybeSingle()),
       q(sb.from("profiles").select("plan").eq("id", UID).maybeSingle())]);
     SETTINGS = { ...SETTINGS, ...((bs && bs.settings) || {}), plan: (prof && prof.plan) || "free" };
-    NEVER = (bs && bs.config && bs.config.never_mention) || [];
+    CONFIG = (bs && bs.config) || {};
+    NEVER = CONFIG.never_mention || [];
     STYLE = (bs && bs.style_notes) || "";
   } catch {}
 }
@@ -796,6 +815,7 @@ async function connect(user) {
     $("#repoName").textContent = user.email || "";
     await Promise.all([loadSettings(), loadQueue(), loadDirs()]);
     go("home");
+    igReturn();
     if (await runsBusy()) watchRuns();
   } catch (e) { showSetup(); toast("Couldn't load your account: " + e.message, true); }
 }
@@ -1178,7 +1198,7 @@ async function renderSettings() {
     isPro() ? null : el("div", { className: "row" }, el("button", { className: "btn pro", textContent: "Upgrade to Pro", onclick: upgrade })));
   $("#styleNotes").value = STYLE;
   $("#visuals").value = SETTINGS.visuals || "photos";
-  renderAccounts();
+  renderAccounts().then(renderBrand);
   renderUsage();
   const c = SETTINGS.compliance || {};
   CSTATES = [...(c.states || [])];
@@ -1203,19 +1223,81 @@ async function renderUsage() {
     el("div", { className: "stats" }, stat(money(sum(m)), "This month"), stat(String(posts.length), "Posts written"), stat(allPosts.length ? money(avg) : "–", "Avg per post")),
     el("p", { className: "muted small", style: "margin:10px 2px 0", textContent: `This month: ${posts.length} post${posts.length === 1 ? "" : "s"} (${money(sum(posts))}) and ${edits.length} edit${edits.length === 1 ? "" : "s"} (${money(sum(edits))}). All time: ${money(sum(rows))} across ${rows.length} run${rows.length === 1 ? "" : "s"}.` }));
 }
+let IG = null;
 async function renderAccounts() {
   let acc = {};
-  try { for (const r of await q(sb.from("connected_accounts").select("provider, username, connected, checked_at").eq("user_id", UID))) acc[r.provider] = r; } catch {}
-  const ig = acc.instagram && acc.instagram.connected ? acc.instagram : null;
-  const row = (icon, name, status, ok) => el("div", { className: "arch" },
-    el("div", { style: "width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--bg);flex:none", textContent: icon }),
-    el("div", { className: "t" }, el("b", { textContent: name }), el("span", { className: "muted small", textContent: status })),
-    el("span", { className: "pill" + (ok ? " ok" : ""), textContent: ok ? "Connected" : ok === false ? "Not checked" : "Soon" }));
+  try { for (const r of await q(sb.from("connected_accounts").select("provider, username, connected, checked_at, token_expires").eq("user_id", UID))) acc[r.provider] = r; } catch {}
+  const ig = IG = acc.instagram && acc.instagram.connected ? acc.instagram : null;
+  const daysLeft = ig && ig.token_expires ? Math.floor((new Date(ig.token_expires) - Date.now()) / 864e5) : null;
+  const icon = (t) => el("div", { style: "width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--bg);flex:none", textContent: t });
+  const row = (emoji, name, status, right) => el("div", { className: "arch" }, icon(emoji),
+    el("div", { className: "t" }, el("b", { textContent: name }), el("span", { className: "muted small", textContent: status })), right);
+  const igRight = ig
+    ? el("div", { style: "display:flex;gap:6px;align-items:center" },
+        daysLeft !== null && daysLeft < 7 ? el("button", { className: "btn primary", style: "padding:8px 12px", textContent: "Reconnect", onclick: connectInstagram })
+                                          : el("span", { className: "pill ok", textContent: "Connected" }),
+        el("button", { className: "btn danger", textContent: "Disconnect", onclick: disconnectInstagram }))
+    : el("button", { className: "btn primary", style: "padding:9px 14px", textContent: "Connect Instagram", onclick: connectInstagram });
+  const igStatus = ig ? `@${ig.username}` + (daysLeft !== null && daysLeft < 7 ? " · access ends soon, tap Reconnect" : ` · connected ${new Date(ig.checked_at).toLocaleDateString()}`)
+                      : "Not connected yet";
   $("#acctList").replaceChildren(
-    row("📸", "Instagram", ig ? `@${ig.username} · checked ${new Date(ig.checked_at).toLocaleDateString()}` : "Tap “Check connection” to confirm", ig ? true : false),
-    row("📘", "Facebook Page", "Coming soon", null),
-    row("💼", "LinkedIn", "Coming soon", null));
+    row("📸", "Instagram", igStatus, igRight),
+    row("📘", "Facebook Page", "Coming soon", el("span", { className: "pill", textContent: "Soon" })),
+    row("💼", "LinkedIn", "Coming soon", el("span", { className: "pill", textContent: "Soon" })));
+  $("#igHelp").classList.toggle("hidden", !!ig);
+  $("#checkConn").classList.toggle("hidden", !ig);
 }
+async function connectInstagram(e) {
+  if (e && e.target) e.target.disabled = true;
+  try {
+    const { data, error } = await sb.functions.invoke("ig-connect", { body: { action: "start" } });
+    if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} throw new Error(m); }
+    location.href = data.url; // Instagram's own login page; it sends you back here
+  } catch (err) { toast(err.message, true); if (e && e.target) e.target.disabled = false; }
+}
+async function disconnectInstagram() {
+  if (!confirm("Disconnect Instagram? LendLoom won't be able to post for you until you connect again.")) return;
+  try {
+    const { error } = await sb.functions.invoke("ig-connect", { body: { action: "disconnect" } });
+    if (error) throw new Error(error.message);
+    toast("Instagram disconnected."); renderAccounts();
+  } catch (err) { toast("Couldn't disconnect: " + err.message, true); }
+}
+function igReturn() { // back from Instagram's login page
+  const p = new URLSearchParams(location.search), r = p.get("ig");
+  if (!r) return;
+  history.replaceState(null, "", location.pathname);
+  if (r === "connected") toast(`Instagram connected${p.get("igmsg") ? ": @" + p.get("igmsg") : ""}.`);
+  else if (r === "cancelled") toast("Instagram wasn't connected. You can try again anytime.");
+  else toast(p.get("igmsg") || "Instagram didn't connect. Please try again.", true);
+  go("settings");
+}
+function renderBrand() {
+  const b = CONFIG.brand || {};
+  $("#bName").value = b.name || ""; $("#bHandle").value = b.handle || (IG ? "@" + IG.username : "");
+  $("#bPrimary").value = /^#[0-9a-f]{6}$/i.test(b.primary_color || "") ? b.primary_color : "#22295A";
+  $("#bAccent").value = /^#[0-9a-f]{6}$/i.test(b.accent_color || "") ? b.accent_color : "#2BB3A3";
+  $("#bFooter").value = CONFIG.compliance_footer || "";
+  $("#bTags").value = (CONFIG.hashtags_always || []).join(" ");
+}
+$("#saveBrand").onclick = async (e) => {
+  const name = $("#bName").value.trim();
+  if (!name) return toast("Add your name and title.", true);
+  const handle = $("#bHandle").value.trim().replace(/^@?/, "@");
+  const tags = $("#bTags").value.split(/[\s,]+/).filter(Boolean).map(h => h.startsWith("#") ? h : "#" + h).slice(0, 8);
+  const hits = bannedIn([name, handle, $("#bFooter").value, ...tags].join(" "));
+  if (hits.length) return toast(`Please remove: ${hits.join(", ")}.`, true);
+  e.target.disabled = true;
+  try {
+    await loadSettings();
+    const config = { ...CONFIG, brand: { ...(CONFIG.brand || {}), name, handle: handle === "@" ? "" : handle,
+      primary_color: $("#bPrimary").value, accent_color: $("#bAccent").value, text_color: (CONFIG.brand || {}).text_color || "#FFFFFF" },
+      compliance_footer: $("#bFooter").value.trim(), hashtags_always: tags };
+    await q(sb.from("brand_settings").update({ config, updated_at: new Date().toISOString() }).eq("user_id", UID));
+    CONFIG = config; toast("Brand saved. New posts and redesigns will use it.");
+  } catch (err) { toast("Couldn't save: " + err.message, true); }
+  e.target.disabled = false;
+};
 $("#checkConn").onclick = async (e) => {
   e.target.disabled = true;
   try { await dispatch({ action: "check" }); toast("Checking your connections. About a minute."); }
