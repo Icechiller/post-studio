@@ -84,10 +84,26 @@
     D = { contacts, loans, acts }; LOADED = true;
   }
   const contact = (id) => D.contacts.find(c => c.id === id);
-  const save = (table, id, patch) => q(sb.from(table).update({ ...patch, ...(table === "activities" ? {} : { updated_at: new Date().toISOString() }) }).eq("user_id", UID).eq("id", id));
-  const act = (fn) => async (e) => { try { await fn(e); } catch (err) { toast("Couldn't save: " + err.message, true); } };
+  const SAVING = new Set(); // saves still on their way, so leaving a screen never races a field you just typed in
+  const save = (table, id, patch) => { const p = q(sb.from(table).update({ ...patch, ...(table === "activities" ? {} : { updated_at: new Date().toISOString() }) }).eq("user_id", UID).eq("id", id));
+    SAVING.add(p); p.then(() => SAVING.delete(p), () => SAVING.delete(p)); return p; };
+  // Buttons switch off while their action runs, so a double tap can't do it twice.
+  const act = (fn) => async (e) => { const b = e && e.currentTarget && e.currentTarget.tagName === "BUTTON" ? e.currentTarget : null;
+    if (b) b.disabled = true;
+    try { await fn(e); } catch (err) { toast("Couldn't save: " + err.message, true); } finally { if (b) b.disabled = false; } };
   const reload = async () => { await load(); draw(); };
-  const open = (view) => { VIEW = view; draw(); };
+  // Leaving a contact you added but never filled in removes it, so the list doesn't collect blanks.
+  async function tidy(next) {
+    if (VIEW.name !== "contact" || (next.name === "contact" && next.id === VIEW.id)) return;
+    await Promise.allSettled([...SAVING]);
+    const c = contact(VIEW.id);
+    if (!c || [c.first_name, c.last_name, c.email, c.phone, c.company, c.notes, c.source].some(Boolean) || D.loans.some(l => l.contact_id === c.id) || D.acts.some(a => a.contact_id === c.id)) return;
+    try { await q(sb.from("contacts").delete().eq("user_id", UID).eq("id", c.id)); D.contacts = D.contacts.filter(x => x.id !== c.id); } catch {}
+  }
+  // Going deeper adds a step the phone's back button can undo; the on-screen back arrows don't add one.
+  const open = async (view, isBack) => { await tidy(view); VIEW = view;
+    try { history[isBack || view.name === "list" ? "replaceState" : "pushState"]({ crm: view }, ""); } catch {}
+    draw(); };
   const compPct = () => SETTINGS.crm_comp_pct != null && Number.isFinite(Number(SETTINGS.crm_comp_pct)) ? Number(SETTINGS.crm_comp_pct) : 2.75;
 
   function stats() {
@@ -151,7 +167,7 @@
   const two = (...kids) => el("div", { className: "crm-2" }, kids);
   const rowItem = (title, sub, right, onclick) => el("div", { className: "arch", style: onclick ? "cursor:pointer" : "", onclick },
     el("div", { className: "t" }, el("b", { textContent: title }), el("span", { className: "muted small", textContent: sub })), right);
-  const back = (text, to) => el("button", { className: "btn ghost", textContent: "← " + text, style: "padding-left:0", onclick: () => open(to) });
+  const back = (text, to) => el("button", { className: "btn ghost", textContent: "← " + text, style: "padding-left:0", onclick: () => open(to, true) });
   const smallBtn = (text, onclick) => el("button", { className: "btn soft", style: "padding:8px 12px", textContent: text, onclick });
 
   // ---------- dashboard ----------
@@ -430,6 +446,16 @@
   btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="7" rx="1.5"/></svg>Pipeline';
   $("#tabs").insertBefore(btn, $('#tabs button[data-tab="settings"]'));
   const hazel = mountHazel();
-  window.EXTRA_TABS = { ...(window.EXTRA_TABS || {}), pipeline: async () => { try { await load(); draw(); hazel.greet(); } catch (e) { toast("Couldn't load your pipeline: " + e.message, true); } } };
+  window.addEventListener("popstate", async (e) => { if (CURRENT !== "pipeline" || !LOADED) return; const view = (e.state && e.state.crm) || { name: "list" }; await tidy(view); VIEW = view; draw(); });
+  window.EXTRA_TABS = { ...(window.EXTRA_TABS || {}), pipeline: async () => {
+    const root = $("#tab-pipeline");
+    if (!LOADED) root.replaceChildren(el("div", { className: "empty", textContent: "Loading your pipeline…" }));
+    // Coming back to the app mid-typing (say, after a call) must not wipe what you were writing.
+    const at = document.activeElement, draft = root.querySelector("input[placeholder^='What happened']");
+    if (LOADED && VIEW.name + ":" + (VIEW.id || "") === LAST && ((root.contains(at) && /INPUT|TEXTAREA/.test(at.tagName)) || (draft && draft.value))) return;
+    try { await load(); draw(); hazel.greet(); }
+    catch (e) { if (!root.querySelector(".card")) root.replaceChildren(el("div", { className: "empty" }, el("div", { style: "font-weight:700;color:var(--text)", textContent: "Couldn't load your pipeline" }),
+      el("div", { style: "margin:6px 0 14px", textContent: "Check your connection and try again." }), el("button", { className: "btn soft", textContent: "Try again", onclick: () => window.EXTRA_TABS.pipeline() })));
+      else toast("Couldn't refresh your pipeline: " + e.message, true); } } };
   window.CRM = { docsFor, followUps, upcoming, stats, schedule, hazelAnswer, reset: () => { LOADED = false; D = { contacts: [], loans: [], acts: [] }; VIEW = { name: "list" }; LAST = ""; } };
 })();
