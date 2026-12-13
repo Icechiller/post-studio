@@ -619,7 +619,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-const VERSION = "2026-12-12.5"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-13.1"; // bump on every change so open copies know to refresh
 // Supabase project (Project Settings → API). The anon key is meant to be public: row-level security
 // in the database decides what each signed-in tester can see.
 const SUPABASE_URL = "https://tmapnsejpdqgunacuykp.supabase.co";
@@ -637,7 +637,7 @@ const CONFIGURED = /^https:\/\//.test(SUPABASE_URL) && window.supabase;
 const sb = CONFIGURED ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, detectSessionInUrl: true } }) : null;
 let USER = null, UID = null;
 let SETTINGS = { post_hour: 9, timezone: "America/New_York", auto_publish: false, ai_drafts: false, plan: "free" };
-let NEVER = [], QUEUE = [], DIRS = [], STYLE = "", FEEDBACK = new Map(), CONFIG = {};
+let NEVER = [], QUEUE = [], DIRS = [], STYLE = "", FEEDBACK = new Map(), CONFIG = {}, CRM_ON = false;
 const POSTS = new Map(), IMGS = new Map();
 const isPro = () => SETTINGS.plan === "pro";
 const CONTACT_EMAIL = ["icechilleryt8305", "gmail.com"].join("@"); // TEMPORARY personal email; replace with a business email before public launch (split to slow down spam scrapers)
@@ -710,8 +710,9 @@ async function loadSettings() {
   try {
     const [bs, prof] = await Promise.all([
       q(sb.from("brand_settings").select("settings, config, style_notes").eq("user_id", UID).maybeSingle()),
-      q(sb.from("profiles").select("plan").eq("id", UID).maybeSingle())]);
+      q(sb.from("profiles").select("plan, crm_enabled").eq("id", UID).maybeSingle())]);
     SETTINGS = { ...SETTINGS, ...((bs && bs.settings) || {}), plan: (prof && prof.plan) || "free" };
+    CRM_ON = !!(prof && prof.crm_enabled);
     CONFIG = (bs && bs.config) || {};
     NEVER = CONFIG.never_mention || [];
     STYLE = (bs && bs.style_notes) || "";
@@ -775,7 +776,7 @@ function go(tab, opts = {}) {
   refreshCurrent(); window.scrollTo(0, 0);
 }
 function refreshCurrent() {
-  ({ home: renderHome, drafts: renderDrafts, schedule: renderSchedule, settings: renderSettings, create: renderCreate }[CURRENT] || (() => {}))();
+  ({ home: renderHome, drafts: renderDrafts, schedule: renderSchedule, settings: renderSettings, create: renderCreate }[CURRENT] || (window.EXTRA_TABS || {})[CURRENT] || (() => {}))();
 }
 $$("nav.tabs button").forEach(b => b.onclick = () => go(b.dataset.tab));
 document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); go(g.dataset.go, { archive: !!g.dataset.archive }); } });
@@ -807,6 +808,11 @@ $("#backToLanding").onclick = showLanding;
 document.addEventListener("click", (e) => { if (e.target.closest(".openTerms")) { e.preventDefault(); $("#termsDlg").showModal(); } });
 $("#termsClose").onclick = () => $("#termsDlg").close();
 
+// Preview features (the CRM) load only for accounts they're switched on for; the database enforces the same rule.
+async function loadPreviews() {
+  if (CRM_ON && !window.CRM) await new Promise((done) => { const sc = document.createElement("script"); sc.src = "crm.js?v=" + VERSION; sc.onload = sc.onerror = done; document.body.append(sc); });
+  const b = $('#tabs button[data-tab="clients"]'); if (b) b.classList.toggle("hidden", !CRM_ON);
+}
 async function connect(user) {
   USER = user; UID = user.id;
   try {
@@ -814,6 +820,7 @@ async function connect(user) {
     document.querySelector("main").style.maxWidth = "";
     $("#repoName").textContent = user.email || "";
     await Promise.all([loadSettings(), loadQueue(), loadDirs()]);
+    await loadPreviews();
     go("home");
     igReturn();
     if (await runsBusy()) watchRuns();
