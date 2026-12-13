@@ -75,7 +75,7 @@
   const missing = (l) => docsFor(l).filter(([id]) => !(l.checklist || {})[id]).map(x => x[1]);
 
   // ---------- data ----------
-  let D = { contacts: [], loans: [], acts: [] }, LOADED = false, VIEW = { name: "list" }, LAST = "", SEARCH = "", KIND = "";
+  let D = { contacts: [], loans: [], acts: [] }, LOADED = false, VIEW = { name: "list" }, LAST = "", SEARCH = "", KIND = "", SORT = "name";
   async function load() {
     const [contacts, loans, acts] = await Promise.all([
       q(sb.from("contacts").select("*").eq("user_id", UID).order("last_name")),
@@ -97,7 +97,7 @@
     if (VIEW.name !== "contact" || (next.name === "contact" && next.id === VIEW.id)) return;
     await Promise.allSettled([...SAVING]);
     const c = contact(VIEW.id);
-    if (!c || [c.first_name, c.last_name, c.email, c.phone, c.company, c.notes, c.source].some(Boolean) || D.loans.some(l => l.contact_id === c.id) || D.acts.some(a => a.contact_id === c.id)) return;
+    if (!c || [c.first_name, c.last_name, c.email, c.phone, c.company, c.notes, c.source, c.role, c.referred_by].some(Boolean) || D.loans.some(l => l.contact_id === c.id) || D.acts.some(a => a.contact_id === c.id)) return;
     try { await q(sb.from("contacts").delete().eq("user_id", UID).eq("id", c.id)); D.contacts = D.contacts.filter(x => x.id !== c.id); } catch {}
   }
   // Going deeper adds a step the phone's back button can undo; the on-screen back arrows don't add one.
@@ -140,8 +140,8 @@
   // ---------- form controls: every field formats itself, checks itself and saves itself ----------
   function wrap(text, control) {
     const note = el("div", { className: "crm-note" });
-    control._say = (msg, bad) => { note.textContent = msg || ""; note.classList.toggle("bad", !!bad); control.classList.toggle("bad", !!bad);
-      clearTimeout(control._t); if (msg && !bad) control._t = setTimeout(() => { note.textContent = ""; }, 1600); };
+    control._say = (msg, bad, stay) => { note.textContent = msg || ""; note.classList.toggle("bad", !!bad); control.classList.toggle("bad", !!bad);
+      clearTimeout(control._t); if (msg && !bad && !stay) control._t = setTimeout(() => { note.textContent = ""; }, 1600); };
     return el("div", { className: "crm-f" }, el("label", { className: "f", textContent: text }), control, note);
   }
   function field(text, value, onsave, f = F.text, after) {
@@ -152,7 +152,7 @@
         let v = i.value.trim(); const bad = f.check ? f.check(v) : "";
         if (bad) return i._say(bad, true);
         if (f.parse) { v = f.parse(v); if (typeof v === "string") i.value = v; }
-        await onsave(v); i._say("Saved"); if (after) await after();
+        const r = await onsave(v); i._say(r && r.warn ? r.warn : "Saved", false, !!(r && r.warn)); if (after) await after();
       }) });
     return wrap(text, i);
   }
@@ -212,19 +212,30 @@
       return col;
     }));
 
-    const list = el("div");
+    // Contacts: filter by type, sort, and (when showing everyone) group by type.
+    const list = el("div"), chipRow = el("div", { className: "chips", style: "margin-top:10px" });
+    const count = (k) => D.contacts.filter(c => !k || c.kind === k).length;
+    const lastTouch = (c) => [c.updated_at || c.created_at || "", ...D.acts.filter(a => a.contact_id === c.id).map(a => a.created_at), ...D.loans.filter(l => l.contact_id === c.id).map(l => l.updated_at)].sort().pop();
+    const SORTS = { name: (x, y) => (x.last_name + " " + x.first_name).localeCompare(y.last_name + " " + y.first_name), newest: (x, y) => (y.created_at || "").localeCompare(x.created_at || ""), recent: (x, y) => lastTouch(y).localeCompare(lastTouch(x)) };
+    const reach = (c) => (c.phone && F.phone.live(c.phone)) || c.email;
+    const row = (c) => { const ui = KIND_UI[c.kind] || KIND_UI.other;
+      return rowItem(name(c), (ui.loans ? [loanLine(c), reach(c)] : ui.refers ? [c.company, c.role, refLine(c)] : [c.company, reach(c)]).filter(Boolean).join(" · "), null, () => open({ name: "contact", id: c.id })); };
     const drawList = () => {
       const t = SEARCH.trim().toLowerCase();
-      const hits = D.contacts.filter(c => (!KIND || c.kind === KIND) && (!t || [name(c), c.email, c.phone, c.company].join(" ").toLowerCase().includes(t)));
-      list.replaceChildren(...(hits.length ? hits.map(c => { const n = D.loans.filter(l => l.contact_id === c.id).length;
-        return rowItem(name(c), [label(KINDS, c.kind), c.company, (c.phone && F.phone.live(c.phone)) || c.email].filter(Boolean).join(" · "),
-          n ? el("span", { className: "pill", textContent: plural(n, "loan") }) : null, () => open({ name: "contact", id: c.id })); })
-        : [el("p", { className: "muted", style: "margin:10px 0 0", textContent: D.contacts.length ? "No matches." : "No contacts yet. Add your first one to get started." })]));
+      const hits = D.contacts.filter(c => (!KIND || c.kind === KIND) && (!t || [name(c), c.email, c.phone, (c.phone || "").replace(/\D/g, ""), c.company].join(" ").toLowerCase().includes(t))).sort(SORTS[SORT]);
+      chipRow.replaceChildren(...[["", "Everyone"], ...KINDS.map(([v]) => [v, PLURAL[v]])].filter(([v]) => v !== "other" || count(v) || KIND === v).map(([v, text]) =>
+        el("button", { className: "chip crm-stage" + (KIND === v ? " on" : ""), "data-kind": v, textContent: `${text} ${count(v)}`, onclick: () => { KIND = v; drawList(); } })));
+      if (!hits.length) return list.replaceChildren(el("p", { className: "muted", style: "margin:10px 0 0", textContent: !D.contacts.length ? "No contacts yet. Add your first one to get started." : t ? "No matches." : `No ${PLURAL[KIND].toLowerCase()} yet.` }));
+      list.replaceChildren(...(KIND || t ? hits.map(row) : KINDS.flatMap(([k]) => { const g = hits.filter(c => c.kind === k);
+        return g.length ? [el("div", { className: "crm-group", textContent: `${PLURAL[k]} (${g.length})` }), ...g.map(row)] : []; })));
     };
-    const kindSel = el("select", { style: "flex:0 0 170px", onchange: () => { KIND = kindSel.value; drawList(); } }, [["", "Everyone"], ...KINDS].map(([v, t]) => el("option", { value: v, textContent: t })));
-    kindSel.value = KIND;
+    const sortSel = el("select", { style: "flex:0 0 150px", title: "Sort", onchange: () => { SORT = sortSel.value; drawList(); } }, [["name", "A to Z"], ["newest", "Newest first"], ["recent", "Recently active"]].map(([v, t]) => el("option", { value: v, textContent: t })));
+    sortSel.value = SORT;
     const add = el("button", { className: "btn primary", textContent: "Add contact", onclick: act(async () => {
-      const id = uuid(); await q(sb.from("contacts").insert({ id, user_id: UID })); await load(); open({ name: "contact", id }); }) });
+      const id = uuid(); await q(sb.from("contacts").insert({ id, user_id: UID, kind: KIND || "borrower" })); await load(); open({ name: "contact", id }); }) });
+    const tops = D.contacts.map(c => [c, refStats(c)]).filter(x => x[1].people).sort((x, y) => (y[1].funded + y[1].active) - (x[1].funded + x[1].active)).slice(0, 5);
+    if (tops.length) side.append(el("div", { className: "card", id: "crmTops" }, el("h2", { textContent: "Top referral sources" }),
+      tops.map(([c]) => rowItem(name(c), refLine(c), null, () => open({ name: "contact", id: c.id })))));
 
     root.append(el("div", { style: "display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap" },
         el("div", { style: "flex:1;min-width:220px" }, el("div", { className: "page-title" }, "Pipeline ", el("span", { className: "pill pro", textContent: "Preview" })),
@@ -234,39 +245,86 @@
         el("div", { className: "card" }, el("h2", { textContent: "Loans by stage" }),
           el("p", { className: "muted small", style: "margin:2px 0 10px", textContent: "Tap a loan to open it. On a computer, drag a loan to another stage." }), board),
         el("div", { className: "card" }, el("h2", { textContent: `Contacts (${D.contacts.length})` }),
-          el("div", { style: "display:flex;gap:8px;margin-top:8px" }, el("input", { type: "text", placeholder: "Search name, email, phone or company", value: SEARCH, oninput: (e) => { SEARCH = e.target.value; drawList(); } }), kindSel), list))));
+          el("div", { style: "display:flex;gap:8px;margin-top:8px" }, el("input", { type: "text", placeholder: "Search name, email, phone or company", value: SEARCH, oninput: (e) => { SEARCH = e.target.value; drawList(); } }), sortSel), chipRow, list))));
     drawList();
   }
 
   // ---------- contact ----------
+  // What each type of contact is asked for. Borrowers and past clients get loans and where they came from;
+  // realtors and partners get their company and the clients they've sent. Nobody is asked for what doesn't apply.
+  const KIND_UI = { borrower: { loans: true, source: true }, past_client: { loans: true, source: true },
+    realtor: { company: "Brokerage", refers: true }, partner: { company: "Company", role: true, refers: true }, other: { company: "Company" } };
+  const PLURAL = { borrower: "Borrowers", realtor: "Realtors", partner: "Referral partners", past_client: "Past clients", other: "Other" };
+  const ROLES = ["CPA or tax professional", "Financial planner", "Builder", "Insurance agent", "Attorney", "Title or escrow", "Other"];
+  const REFERRAL_SOURCES = ["Realtor referral", "Past client referral", "Friend or family", "Builder", "CPA or financial planner"];
+  const referred = (c) => D.contacts.filter(x => x.referred_by === c.id);
+  const refStats = (c) => { const ids = referred(c).map(x => x.id), loans = D.loans.filter(l => ids.includes(l.contact_id));
+    return { people: ids.length, funded: sum(loans.filter(l => l.stage === "closed")), active: sum(loans.filter(l => ACTIVE.includes(l.stage))) }; };
+  const refLine = (c) => { const r = refStats(c); return r.people ? [plural(r.people, "referral"), r.active ? short(r.active) + " in pipeline" : "", r.funded ? short(r.funded) + " funded" : ""].filter(Boolean).join(" · ") : "No referrals yet"; };
+  const loanLine = (c) => { const ls = D.loans.filter(l => l.contact_id === c.id), l = ls.find(x => ACTIVE.includes(x.stage)) || ls[ls.length - 1];
+    return l ? [label(STAGES, l.stage), money(l.amount)].filter(Boolean).join(" · ") : "No loan yet"; };
+
   function contactView(root, c) {
+    const ui = KIND_UI[c.kind] || KIND_UI.other;
     const up = (k) => (v) => save("contacts", c.id, { [k]: v }).then(() => { c[k] = v; });
-    const loans = D.loans.filter(l => l.contact_id === c.id), acts = D.acts.filter(a => a.contact_id === c.id);
+    const loans = D.loans.filter(l => l.contact_id === c.id), acts = D.acts.filter(a => a.contact_id === c.id), sent = referred(c);
     const title = el("div", { className: "page-title", textContent: name(c) === "Unnamed" ? "New contact" : name(c) }), retitle = () => { title.textContent = name(c); };
 
-    // "Where they came from": pick from the list, or choose Other to type your own.
-    const known = SOURCES.includes(c.source);
-    const other = el("div", { className: "crm-other", style: known || !c.source ? "display:none" : "" }, field("Describe where they came from", known ? "" : c.source, up("source")));
-    const src = el("select", { onchange: act(async () => {
-        other.style.display = src.value === "__other" ? "" : "none";
-        if (src.value === "__other") { other.querySelector("input").value = ""; other.querySelector("input").focus(); return; }
-        await up("source")(src.value); src._say("Saved"); }) },
-      [["", "Choose one"], ...SOURCES.map(s => [s, s]), ["__other", "Other (describe)"]].map(([v, t]) => el("option", { value: v, textContent: t })));
-    src.value = known ? c.source : c.source ? "__other" : "";
+    // One-tap call, text and email, as soon as there's a number or address.
+    const quick = el("div", { className: "crm-quick" });
+    const drawQuick = () => { const d = (c.phone || "").replace(/\D/g, ""); quick.replaceChildren(...[
+      d.length === 10 && el("a", { className: "btn soft", href: "tel:+1" + d, textContent: "Call" }),
+      d.length === 10 && el("a", { className: "btn soft", href: "sms:+1" + d, textContent: "Text" }),
+      c.email && el("a", { className: "btn soft", href: "mailto:" + c.email, textContent: "Email" })].filter(Boolean)); };
+    drawQuick();
+    // Saving a phone or email that another contact already has says so, so you don't keep two of the same person.
+    const upCheck = (k) => async (v) => { await up(k)(v); const key = (x) => k === "phone" ? (x || "").replace(/\D/g, "") : (x || "").toLowerCase();
+      const twin = v && D.contacts.find(x => x.id !== c.id && key(x[k]) === key(v));
+      return twin ? { warn: `Saved. ${name(twin)} has the same ${k === "phone" ? "number" : "email"}.` } : undefined; };
+
+    const types = el("div", { className: "chips crm-types" }, KINDS.map(([v, t]) => el("button", { className: "chip crm-stage" + (c.kind === v ? " on" : ""), textContent: t,
+      onclick: act(async () => { if (c.kind === v) return; await Promise.allSettled([...SAVING]); await up("kind")(v); draw(); }) })));
+
+    // Borrowers and past clients: where they came from (pick from the list, or Other to type it), and who sent them.
+    let sourceRows = [];
+    if (ui.source) {
+      const known = SOURCES.includes(c.source);
+      const other = el("div", { className: "crm-other", style: known || !c.source ? "display:none" : "" }, field("Describe where they came from", known ? "" : c.source, up("source")));
+      const src = el("select", { onchange: act(async () => {
+          other.style.display = src.value === "__other" ? "" : "none";
+          if (src.value === "__other") { other.querySelector("input").value = ""; other.querySelector("input").focus(); return; }
+          await up("source")(src.value); draw(); }) },
+        [["", "Choose one"], ...SOURCES.map(x => [x, x]), ["__other", "Other (describe)"]].map(([v, t]) => el("option", { value: v, textContent: t })));
+      src.value = known ? c.source : c.source ? "__other" : "";
+      sourceRows = [wrap("Where they came from", src), other];
+      if (contact(c.referred_by) || REFERRAL_SOURCES.includes(c.source)) {
+        const order = ["realtor", "partner", "past_client", "other", "borrower"];
+        const people = D.contacts.filter(x => x.id !== c.id && name(x) !== "Unnamed").sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind) || name(x).localeCompare(name(y)));
+        sourceRows.push(choice("Referred by", [["", people.length ? "Choose who sent them" : "No one saved yet"], ...people.map(x => [x.id, `${name(x)} (${label(KINDS, x.kind)})`])],
+          contact(c.referred_by) ? c.referred_by : "", (v) => up("referred_by")(v || null), draw));
+        if (!people.length) sourceRows.push(el("p", { className: "muted small", style: "margin:0", textContent: "Add your realtors and referral partners as contacts and you can credit them here." }));
+      }
+    }
     const notes = el("textarea", { value: c.notes, style: "min-height:70px", onchange: act(async () => { await up("notes")(notes.value); notes._say("Saved"); }) });
 
-    const box = el("div", { className: "crm-narrow" }, back("Pipeline", { name: "list" }), title,
+    const box = el("div", { className: "crm-narrow" }, back("Pipeline", { name: "list" }), title, quick,
       el("div", { className: "card" }, el("h2", { textContent: "Details" }),
+        el("label", { className: "f", style: "margin-top:10px", textContent: "Type" }), types,
         two(field("First name", c.first_name, up("first_name"), F.name, retitle), field("Last name", c.last_name, up("last_name"), F.name, retitle)),
-        two(field("Phone", c.phone, up("phone"), F.phone), field("Email", c.email, up("email"), F.email)),
-        two(choice("Type", KINDS, c.kind, up("kind")), field("Company", c.company, up("company"))),
-        wrap("Where they came from", src), other, wrap("Notes", notes),
-        el("p", { className: "muted small", style: "margin:12px 0 0", textContent: "Don't store Social Security numbers, dates of birth or account numbers here." })),
-      el("div", { className: "card" }, el("h2", { textContent: "Loans" }),
-        loans.map(l => rowItem(`${label(PURPOSES, l.purpose)} · ${label(TYPES, l.loan_type)}`, [money(l.amount), l.property].filter(Boolean).join(" · ") || "No details yet",
-          el("span", { className: "pill" + (l.stage === "closed" ? " ok" : ""), textContent: label(STAGES, l.stage) }), () => open({ name: "loan", id: l.id }))),
-        el("div", { className: "row" }, el("button", { className: "btn soft", textContent: "Start a loan", onclick: act(async () => {
-          const id = uuid(); await q(sb.from("loans").insert({ id, user_id: UID, contact_id: c.id })); await load(); open({ name: "loan", id }); }) }))));
+        two(field("Phone", c.phone, upCheck("phone"), F.phone, drawQuick), field("Email", c.email, upCheck("email"), F.email, drawQuick)),
+        ui.role ? two(field(ui.company, c.company, up("company")), choice("What they do", [["", "Choose one"], ...ROLES.map(r => [r, r])], c.role, up("role")))
+          : ui.company ? field(ui.company, c.company, up("company")) : null,
+        sourceRows, wrap("Notes", notes),
+        el("p", { className: "muted small", style: "margin:12px 0 0", textContent: "Don't store Social Security numbers, dates of birth or account numbers here." })));
+    if (ui.loans || loans.length) box.append(el("div", { className: "card", id: "crmLoans" }, el("h2", { textContent: "Loans" }),
+      loans.length ? null : el("p", { className: "muted small", style: "margin:2px 0 0", textContent: "No loan yet." }),
+      loans.map(l => rowItem(`${label(PURPOSES, l.purpose)} · ${label(TYPES, l.loan_type)}`, [money(l.amount), l.property].filter(Boolean).join(" · ") || "No details yet",
+        el("span", { className: "pill" + (l.stage === "closed" ? " ok" : ""), textContent: label(STAGES, l.stage) }), () => open({ name: "loan", id: l.id }))),
+      ui.loans ? el("div", { className: "row" }, el("button", { className: "btn soft", textContent: "Start a loan", onclick: act(async () => {
+        const id = uuid(); await q(sb.from("loans").insert({ id, user_id: UID, contact_id: c.id })); await load(); open({ name: "loan", id }); }) })) : null));
+    if (ui.refers || sent.length) box.append(el("div", { className: "card", id: "crmSent" }, el("h2", { textContent: "Clients they've sent you" }),
+      el("p", { className: "muted small", style: "margin:2px 0 6px", textContent: sent.length ? refLine(c) : "None yet. To credit a referral, open the borrower and pick this contact under Referred by." }),
+      sent.map(x => rowItem(name(x), loanLine(x), null, () => open({ name: "contact", id: x.id })))));
 
     const body = el("input", { type: "text", placeholder: "What happened, or what's planned" });
     const kind = el("select", { style: "flex:0 0 120px" }, ACT_KINDS.map(([v, t]) => el("option", { value: v, textContent: t })));
@@ -310,6 +368,8 @@
     root.append(el("div", { className: "crm-narrow" },
       back(c ? name(c) : "Pipeline", c ? { name: "contact", id: c.id } : { name: "list" }),
       el("div", { className: "page-title", textContent: `${name(c)}: ${label(PURPOSES, l.purpose).toLowerCase()}` }),
+      c && contact(c.referred_by) ? el("p", { className: "muted small", style: "margin:-6px 0 12px" }, "Referred by ",
+        el("a", { href: "#", style: "color:inherit;font-weight:600", textContent: name(contact(c.referred_by)), onclick: (e) => { e.preventDefault(); open({ name: "contact", id: c.referred_by }); } })) : null,
       el("div", { className: "card" }, el("h2", { textContent: "Stage" }),
         el("div", { className: "chips" }, STAGES.map(([v, t]) => el("button", { className: "chip crm-stage" + (l.stage === v ? " on" : ""), textContent: t,
           onclick: act(async () => { if (l.stage === v) return; await up("stage")(v); draw(); toast(`Moved to ${t}.`); }) }))),
@@ -369,6 +429,8 @@
     const who = D.contacts.find(c => name(c) !== "Unnamed" && name(c).toLowerCase().split(/\s+/).some(w => w.replace(/[^a-z]/g, "").length > 2 && new RegExp("\\b" + w.replace(/[^a-z]/g, "") + "\\b").test(t)));
     if (who) {
       const loans = D.loans.filter(l => l.contact_id === who.id), last = D.acts.find(a => a.contact_id === who.id);
+      if (referred(who).length || (KIND_UI[who.kind] || {}).refers) return `${name(who)} is a ${label(KINDS, who.kind).toLowerCase()}${who.company ? " at " + who.company : ""}. ${refLine(who)}.` +
+        (referred(who).length ? "\n• " + referred(who).map(x => `${name(x)}: ${loanLine(x)}`).join("\n• ") : " To credit them, open a borrower and pick them under Referred by.");
       if (!loans.length) return `${name(who)} is saved as a ${label(KINDS, who.kind).toLowerCase()} with no loan yet. Open them and tap Start a loan when they're ready.`;
       return loans.map(l => { const m = missing(l);
         return `${name(who)}: ${label(PURPOSES, l.purpose)} ${label(TYPES, l.loan_type)} loan${l.amount ? " for " + money(l.amount) : ""}, in ${label(STAGES, l.stage)}.\n` +
@@ -376,6 +438,8 @@
         (last ? `\n\nLast activity: ${label(ACT_KINDS, last.kind).toLowerCase()} on ${nice(last.created_at)}.` : "\n\nNo activity logged yet.");
     }
     if (/\b(how|help|use|start|tour|walk|guide|begin)/.test(t) && !/number|doing/.test(t)) return TOUR;
+    if (/referr|realtor|partner|agent/.test(t)) { const tops = D.contacts.map(c => [c, refStats(c)]).filter(x => x[1].people).sort((x, y) => (y[1].funded + y[1].active) - (x[1].funded + x[1].active));
+      return tops.length ? "Your referral sources, by volume:\n• " + tops.map(([c]) => `${name(c)} (${label(KINDS, c.kind)}): ${refLine(c)}`).join("\n• ") : "No referrals are credited yet. Open a borrower, set where they came from, and pick who sent them under Referred by."; }
     if (/attention|follow|today|due|priorit|urgent|who should|next/.test(t)) { const u = followUps();
       return u.length ? `${plural(u.length, "thing")} need${u.length === 1 ? "s" : ""} you:\n• ` + u.map(x => `${name(x.c)}: ${x.text} (${x.sub.toLowerCase()})`).join("\n• ") : "You're caught up. No to-dos are due and no active loan has gone quiet."; }
     if (/doc|missing|checklist|paperwork|need from/.test(t)) { const rows = s.active.map(l => [l, missing(l)]).filter(x => x[1].length);
@@ -412,6 +476,8 @@
     #tab-pipeline .crm-narrow{max-width:680px;margin:0 auto}
     @media (max-width:900px){#tab-pipeline .crm-grid{grid-template-columns:1fr}}
     #tab-pipeline .arch .t b{white-space:normal}
+    .crm-quick{display:flex;gap:8px;margin:0 0 12px}.crm-quick:empty{display:none}.crm-quick a{text-decoration:none;padding:9px 18px}
+    .crm-group{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 2px}
     .crm-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.crm-2>div{min-width:0}
     .crm-f label.f{margin:14px 0 6px}.crm-note{font-size:12px;min-height:16px;color:var(--muted);margin-top:3px}.crm-note.bad{color:var(--danger)}
     #tab-pipeline input.bad,#tab-pipeline select.bad{border-color:var(--danger)}
