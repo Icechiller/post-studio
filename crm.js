@@ -217,7 +217,7 @@
       const t = SEARCH.trim().toLowerCase();
       const hits = D.contacts.filter(c => (!KIND || c.kind === KIND) && (!t || [name(c), c.email, c.phone, c.company].join(" ").toLowerCase().includes(t)));
       list.replaceChildren(...(hits.length ? hits.map(c => { const n = D.loans.filter(l => l.contact_id === c.id).length;
-        return rowItem(name(c), [label(KINDS, c.kind), c.company, c.phone || c.email].filter(Boolean).join(" · "),
+        return rowItem(name(c), [label(KINDS, c.kind), c.company, (c.phone && F.phone.live(c.phone)) || c.email].filter(Boolean).join(" · "),
           n ? el("span", { className: "pill", textContent: plural(n, "loan") }) : null, () => open({ name: "contact", id: c.id })); })
         : [el("p", { className: "muted", style: "margin:10px 0 0", textContent: D.contacts.length ? "No matches." : "No contacts yet. Add your first one to get started." })]));
     };
