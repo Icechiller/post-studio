@@ -621,7 +621,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-const VERSION = "2026-12-13.5"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-13.6"; // bump on every change so open copies know to refresh
 // Supabase project (Project Settings → API). The anon key is meant to be public: row-level security
 // in the database decides what each signed-in tester can see.
 const SUPABASE_URL = "https://tmapnsejpdqgunacuykp.supabase.co";
@@ -813,8 +813,10 @@ $("#termsClose").onclick = () => $("#termsDlg").close();
 
 // Preview features (the CRM) load only for accounts they're switched on for; the database enforces the same rule.
 async function loadPreviews() {
-  if (CRM_ON && !window.CRM) await new Promise((done) => { const sc = document.createElement("script"); sc.src = "crm.js?v=" + VERSION; sc.onload = sc.onerror = done; document.body.append(sc); });
-  const b = $('#tabs button[data-tab="pipeline"]'); if (b) b.classList.toggle("hidden", !CRM_ON);
+  const add = (file) => new Promise((done) => { const sc = document.createElement("script"); sc.src = file + "?v=" + VERSION; sc.onload = sc.onerror = done; document.body.append(sc); });
+  if (CRM_ON && !window.CRM) await add("crm.js");
+  if (CRM_ON && window.CRM && !window.TEAM) await add("team.js"); // Archie, Wren, Remy and Tally build on the Pipeline's data
+  for (const t of ["pipeline", "team"]) { const b = $(`#tabs button[data-tab="${t}"]`); if (b) b.classList.toggle("hidden", !CRM_ON); }
 }
 async function connect(user) {
   USER = user; UID = user.id;
@@ -844,7 +846,7 @@ $("#connect").onclick = async (e) => {
 $("#tryAgain").onclick = showSetup;
 $("#signout").onclick = async () => {
   if (!confirm("Sign out of LendLoom on this device?")) return;
-  await sb.auth.signOut(); USER = UID = null; document.body.dataset.tab = ""; if (window.CRM) CRM.reset(); POSTS.clear(); IMGS.clear(); showLanding();
+  await sb.auth.signOut(); USER = UID = null; document.body.dataset.tab = ""; if (window.CRM) CRM.reset(); if (window.TEAM) TEAM.reset(); POSTS.clear(); IMGS.clear(); showLanding();
 };
 
 // ---------- home ----------

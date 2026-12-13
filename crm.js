@@ -13,7 +13,7 @@
   const KINDS = [["borrower", "Borrower"], ["realtor", "Realtor"], ["partner", "Referral partner"], ["past_client", "Past client"], ["other", "Other"]];
   const PURPOSES = [["purchase", "Purchase"], ["refinance", "Refinance"], ["cash_out", "Cash-out refinance"]];
   const TYPES = [["conventional", "Conventional"], ["fha", "FHA"], ["va", "VA"], ["usda", "USDA"], ["jumbo", "Jumbo"], ["non_qm", "Non-QM"], ["dscr", "DSCR"]];
-  const SOURCES = ["Realtor referral", "Past client referral", "Friend or family", "Social media", "Website", "Open house", "Builder", "CPA or financial planner", "Purchased lead"];
+  const SOURCES = ["Realtor referral", "Past client referral", "Friend or family", "Social media", "Website", "Open house", "Builder", "CPA or financial planner", "Purchased lead", "Phone call"];
   const ACT_KINDS = [["note", "Note"], ["call", "Call"], ["email", "Email"], ["text", "Text"], ["meeting", "Meeting"], ["task", "To-do"]];
   const APP_FIELDS = [
     ["employment", "Employment", [["", "Not asked yet"], ["w2", "W-2 employee"], ["self_employed", "Self-employed"], ["retired", "Retired / fixed income"], ["other", "Other"]]],
@@ -72,6 +72,8 @@
     if (a.property_type === "condo") d.push(["hoa", "HOA contact for the condo questionnaire"]);
     return d;
   }
+  // Moving a loan to Funded stamps the date once; Wren's check-ins count from it.
+  const stagePatch = (l, stage) => stage === "closed" && !l.closed_on ? { stage, closed_on: today() } : { stage };
   const missing = (l) => docsFor(l).filter(([id]) => !(l.checklist || {})[id]).map(x => x[1]);
 
   // ---------- data ----------
@@ -200,7 +202,7 @@
       const col = el("div", { className: "crm-col" + (ACTIVE.includes(stage) ? "" : " done"), "data-stage": stage,
         ondragover: (e) => { e.preventDefault(); col.classList.add("over"); }, ondragleave: () => col.classList.remove("over"),
         ondrop: act(async (e) => { e.preventDefault(); col.classList.remove("over"); const id = e.dataTransfer.getData("text/plain"), l = D.loans.find(x => x.id === id);
-          if (l && l.stage !== stage) { await save("loans", id, { stage }); await reload(); toast(`Moved to ${title}.`); } }) },
+          if (l && l.stage !== stage) { await save("loans", id, stagePatch(l, stage)); await reload(); toast(`Moved to ${title}.`); } }) },
         el("div", { className: "crm-colhead" }, el("b", { textContent: title }), el("span", { className: "muted small", textContent: `${loans.length} · ${short(sum(loans))}` })),
         loans.map(l => { const docs = docsFor(l), got = docs.length - missing(l).length;
           return el("div", { className: "crm-deal", draggable: true, ondragstart: (e) => e.dataTransfer.setData("text/plain", l.id), onclick: () => open({ name: "loan", id: l.id }) },
@@ -372,7 +374,8 @@
         el("a", { href: "#", style: "color:inherit;font-weight:600", textContent: name(contact(c.referred_by)), onclick: (e) => { e.preventDefault(); open({ name: "contact", id: c.referred_by }); } })) : null,
       el("div", { className: "card" }, el("h2", { textContent: "Stage" }),
         el("div", { className: "chips" }, STAGES.map(([v, t]) => el("button", { className: "chip crm-stage" + (l.stage === v ? " on" : ""), textContent: t,
-          onclick: act(async () => { if (l.stage === v) return; await up("stage")(v); draw(); toast(`Moved to ${t}.`); }) }))),
+          onclick: act(async () => { if (l.stage === v) return; const patch = stagePatch(l, v); await save("loans", l.id, patch); Object.assign(l, patch); draw(); toast(`Moved to ${t}.`); }) }))),
+        l.stage === "closed" ? dateField("Funded on", l.closed_on, up("closed_on")) : null,
         el("p", { className: "muted small", style: "margin:12px 0 0" }, el("b", { textContent: "Next: " }), NEXT_STEP[l.stage])),
       el("div", { className: "card" }, el("h2", { textContent: "Loan" }),
         two(choice("Purpose", PURPOSES, l.purpose, up("purpose"), draw), choice("Loan type", TYPES, l.loan_type, up("loan_type"), draw)),
@@ -508,13 +511,14 @@
     .hz-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}.hz-chips button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}
     .hz-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}.hz-lock{padding:12px;border-top:1px solid var(--line)}` }));
   document.querySelector("main").append(el("section", { id: "tab-pipeline", className: "tab hidden" }));
-  const btn = el("button", { "data-tab": "pipeline", onclick: () => go("pipeline") });
+  const btn = el("button", { "data-tab": "pipeline", onclick: () => { VIEW = { name: "list" }; go("pipeline"); } }); // the tab always opens the board
   btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="7" rx="1.5"/></svg>Pipeline';
   $("#tabs").insertBefore(btn, $('#tabs button[data-tab="settings"]'));
   const hazel = mountHazel();
   window.addEventListener("popstate", async (e) => { if (CURRENT !== "pipeline" || !LOADED) return; const view = (e.state && e.state.crm) || { name: "list" }; await tidy(view); VIEW = view; draw(); });
   window.EXTRA_TABS = { ...(window.EXTRA_TABS || {}), pipeline: async () => {
     const root = $("#tab-pipeline");
+    if (VIEW.name === "list") try { history.replaceState({ crm: VIEW }, ""); } catch {} // a reload can leave an old step behind; start clean
     if (!LOADED) root.replaceChildren(el("div", { className: "empty", textContent: "Loading your pipeline…" }));
     // Coming back to the app mid-typing (say, after a call) must not wipe what you were writing.
     const at = document.activeElement, draft = root.querySelector("input[placeholder^='What happened']");
@@ -523,5 +527,9 @@
     catch (e) { if (!root.querySelector(".card")) root.replaceChildren(el("div", { className: "empty" }, el("div", { style: "font-weight:700;color:var(--text)", textContent: "Couldn't load your pipeline" }),
       el("div", { style: "margin:6px 0 14px", textContent: "Check your connection and try again." }), el("button", { className: "btn soft", textContent: "Try again", onclick: () => window.EXTRA_TABS.pipeline() })));
       else toast("Couldn't refresh your pipeline: " + e.message, true); } } };
-  window.CRM = { docsFor, followUps, upcoming, stats, schedule, hazelAnswer, reset: () => { LOADED = false; D = { contacts: [], loans: [], acts: [] }; VIEW = { name: "list" }; LAST = ""; } };
+  // What the Team tab (team.js) builds on: the same data, formats and self-saving fields as Pipeline.
+  const kit = { STAGES, ACTIVE, KINDS, PURPOSES, TYPES, F, uuid, label, name, money, short, today, plusDays, daysSince, nice, niceTime, sum, plural,
+    wrap, field, choice, dateField, two, rowItem, smallBtn, act, save, contact, referred, refLine, loanLine,
+    data: () => D, loaded: () => LOADED, load, show: (view) => { VIEW = view; go("pipeline"); } };
+  window.CRM = { kit, docsFor, followUps, upcoming, stats, schedule, hazelAnswer, reset: () => { LOADED = false; D = { contacts: [], loans: [], acts: [] }; VIEW = { name: "list" }; LAST = ""; } };
 })();
