@@ -42,6 +42,7 @@
   @keyframes pulse { 50% { opacity: .3; } }
 
   main { max-width: 640px; margin: 0 auto; padding: 6px 16px calc(110px + env(safe-area-inset-bottom)); }
+  body[data-tab="pipeline"] main { max-width: 1240px; }
   .page-title { font-size: 26px; font-weight: 800; margin: 8px 4px 4px; letter-spacing: -.4px; }
   .page-sub { color: var(--muted); margin: 0 4px 18px; font-size: 15px; }
   .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); padding: 18px; margin-bottom: 14px; }
@@ -481,6 +482,7 @@
       <div class="sec-head"><h3>Waiting for Juno</h3></div>
       <div class="card" id="queueList"></div>
     </div>
+    <div id="crmUpcoming"></div>
   </section>
 
   <!-- ========== SETTINGS ========== -->
@@ -619,7 +621,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-const VERSION = "2026-12-13.1"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-13.2"; // bump on every change so open copies know to refresh
 // Supabase project (Project Settings → API). The anon key is meant to be public: row-level security
 // in the database decides what each signed-in tester can see.
 const SUPABASE_URL = "https://tmapnsejpdqgunacuykp.supabase.co";
@@ -637,7 +639,7 @@ const CONFIGURED = /^https:\/\//.test(SUPABASE_URL) && window.supabase;
 const sb = CONFIGURED ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, detectSessionInUrl: true } }) : null;
 let USER = null, UID = null;
 let SETTINGS = { post_hour: 9, timezone: "America/New_York", auto_publish: false, ai_drafts: false, plan: "free" };
-let NEVER = [], QUEUE = [], DIRS = [], STYLE = "", FEEDBACK = new Map(), CONFIG = {}, CRM_ON = false;
+let NEVER = [], QUEUE = [], DIRS = [], STYLE = "", FEEDBACK = new Map(), CONFIG = {}, CRM_ON = false, HAZEL_ON = false;
 const POSTS = new Map(), IMGS = new Map();
 const isPro = () => SETTINGS.plan === "pro";
 const CONTACT_EMAIL = ["icechilleryt8305", "gmail.com"].join("@"); // TEMPORARY personal email; replace with a business email before public launch (split to slow down spam scrapers)
@@ -710,9 +712,10 @@ async function loadSettings() {
   try {
     const [bs, prof] = await Promise.all([
       q(sb.from("brand_settings").select("settings, config, style_notes").eq("user_id", UID).maybeSingle()),
-      q(sb.from("profiles").select("plan, crm_enabled").eq("id", UID).maybeSingle())]);
+      q(sb.from("profiles").select("plan, crm_enabled, hazel_enabled").eq("id", UID).maybeSingle())]);
     SETTINGS = { ...SETTINGS, ...((bs && bs.settings) || {}), plan: (prof && prof.plan) || "free" };
     CRM_ON = !!(prof && prof.crm_enabled);
+    HAZEL_ON = !!(prof && prof.hazel_enabled);
     CONFIG = (bs && bs.config) || {};
     NEVER = CONFIG.never_mention || [];
     STYLE = (bs && bs.style_notes) || "";
@@ -769,7 +772,7 @@ async function watchRuns() {
 // ---------- navigation ----------
 let CURRENT = "home";
 function go(tab, opts = {}) {
-  CURRENT = tab;
+  CURRENT = tab; document.body.dataset.tab = tab;
   $$(".tab").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + tab));
   $$("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   if (tab === "drafts") showArchive(!!opts.archive);
@@ -811,7 +814,7 @@ $("#termsClose").onclick = () => $("#termsDlg").close();
 // Preview features (the CRM) load only for accounts they're switched on for; the database enforces the same rule.
 async function loadPreviews() {
   if (CRM_ON && !window.CRM) await new Promise((done) => { const sc = document.createElement("script"); sc.src = "crm.js?v=" + VERSION; sc.onload = sc.onerror = done; document.body.append(sc); });
-  const b = $('#tabs button[data-tab="clients"]'); if (b) b.classList.toggle("hidden", !CRM_ON);
+  const b = $('#tabs button[data-tab="pipeline"]'); if (b) b.classList.toggle("hidden", !CRM_ON);
 }
 async function connect(user) {
   USER = user; UID = user.id;
@@ -841,7 +844,7 @@ $("#connect").onclick = async (e) => {
 $("#tryAgain").onclick = showSetup;
 $("#signout").onclick = async () => {
   if (!confirm("Sign out of LendLoom on this device?")) return;
-  await sb.auth.signOut(); USER = UID = null; POSTS.clear(); IMGS.clear(); showLanding();
+  await sb.auth.signOut(); USER = UID = null; document.body.dataset.tab = ""; if (window.CRM) CRM.reset(); POSTS.clear(); IMGS.clear(); showLanding();
 };
 
 // ---------- home ----------
@@ -1153,6 +1156,7 @@ async function sendFeedback(id, text, scope, remember, btn) {
 // ---------- schedule ----------
 async function renderSchedule() {
   $$(".ptime").forEach(x => x.textContent = postTime());
+  if (CRM_ON && window.CRM) CRM.schedule($("#crmUpcoming")); else $("#crmUpcoming").replaceChildren(); // client meetings from Pipeline
   await loadQueue();
   const box = $("#approvedList"); box.replaceChildren(el("div", { className: "empty", textContent: "Loading…" }));
   const rows = [];
