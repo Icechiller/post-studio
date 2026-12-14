@@ -26,6 +26,8 @@
     s.value = value ?? ""; return wrap(text, s);
   }
   const area = (text, value, set, props = {}) => { const t = el("textarea", { value: value || "", style: "min-height:70px", oninput: () => set(t.value), ...props }); return wrap(text, t); };
+  // Settings boxes save a moment after you stop typing (phones don't reliably tell us when you leave a box).
+  const lazy = (fn) => { let t; return (v) => { clearTimeout(t); t = setTimeout(act(async () => { await fn(typeof v === "string" ? v.trim() : v); toast("Saved."); }), 800); }; };
   const card = (title, ...kids) => el("div", { className: "card" }, title ? el("h2", { textContent: title }) : null, kids.flat(Infinity));
   const sub = (text) => el("p", { className: "muted small", style: "margin:2px 0 8px", textContent: text });
   const face = (letter) => el("div", { className: "tm-face", textContent: letter });
@@ -341,8 +343,8 @@
         digits.length !== 10 && !i.c.email ? el("p", { className: "muted small", style: "margin:6px 0 0", textContent: "No phone or email saved for this contact yet." }) : null); };
     const tplBox = el("details", { className: "more" }, el("summary", { textContent: "Edit Wren's messages" }),
       sub("Use {first} for their first name and {me} for yours. Keep rates, payments and approval promises out of these."),
-      inp("Sign messages as", SETTINGS.wren_name || myName(), F.text, () => {}, { onchange: act(async (e) => { await saveSettings({ wren_name: e.target.value.trim() }); toast("Saved."); draw(); }) }),
-      Object.entries(W_DEFAULT).map(([k, [title]]) => area(title, wTemplate(k), () => {}, { onchange: act(async (e) => { await saveSettings({ wren_templates: { ...(SETTINGS.wren_templates || {}), [k]: e.target.value.trim() } }); toast("Saved."); }) })));
+      inp("Sign messages as", SETTINGS.wren_name || myName(), F.text, lazy((v) => saveSettings({ wren_name: v }))),
+      Object.entries(W_DEFAULT).map(([k, [title]]) => area(title, wTemplate(k), lazy((v) => saveSettings({ wren_templates: { ...(SETTINGS.wren_templates || {}), [k]: v } })))));
     root.append(card(`Reach out now (${due.length})`, sub("Past clients, realtors and partners who are due to hear from you. Edit the message, send it from your own phone or email, then mark it sent so it's logged."),
         due.length ? due.map(item) : el("p", { className: "muted", style: "margin:8px 0 0", textContent: D().contacts.length ? "Nobody is due right now." : "Add contacts in Pipeline and Wren will tell you who to reach out to and when." })),
       soon.length ? card("Coming up in the next 30 days", soon.map(i => rowItem(name(i.c), `${W_DEFAULT[i.tpl][0]} · ${nice(i.on)}`, null, () => K.show({ name: "contact", id: i.c.id })))) : "",
@@ -371,7 +373,7 @@
   }
   function remyView(root) {
     CALL = CALL || newCall(); const set = (k) => (v) => { CALL[k] = v; }, done = el("div");
-    const cfg = { ...R_DEFAULT, ...(SETTINGS.remy || {}) }, saveCfg = (k) => act(async (e) => { await saveSettings({ remy: { ...(SETTINGS.remy || {}), [k]: e.target.value.trim() } }); toast("Saved."); });
+    const cfg = { ...R_DEFAULT, ...(SETTINGS.remy || {}) }, saveCfg = (k) => lazy((v) => saveSettings({ remy: { ...(SETTINGS.remy || {}), [k]: v } }));
     const due = el("input", { type: "date", value: CALL.due, onchange: () => { CALL.due = due.value; } });
     const calls = D().acts.filter(a => a.kind === "call" && (a.body || "").startsWith("Remy:")).slice(0, 8);
     root.append(el("div", { className: "tm-note" }, el("b", { textContent: "Remy can't answer your phone yet. " }), "That takes a phone number and AI credits. Until then, use this page to log a call while you're still on it: she files the caller, the call and a call-back for you."),
@@ -387,8 +389,8 @@
         }) })), el("div", { id: "remyDone" })), done,
       calls.length ? card("Recent calls", calls.map(a => rowItem(name(K.contact(a.contact_id)), `${a.body.replace(/^Remy: /, "")} · ${nice(a.created_at)}`, null, () => K.show({ name: "contact", id: a.contact_id })))) : "",
       card("Remy's script", sub("What Remy will say and ask once she answers calls herself. She never quotes rates or payments and never tells anyone they're approved."),
-        area("Greeting", cfg.greeting, () => {}, { onchange: saveCfg("greeting") }), inp("Office hours", cfg.hours, F.text, () => {}, { onchange: saveCfg("hours") }),
-        area("Questions she asks (one per line)", cfg.questions, () => {}, { onchange: saveCfg("questions"), style: "min-height:120px" })));
+        area("Greeting", cfg.greeting, saveCfg("greeting")), inp("Office hours", cfg.hours, F.text, saveCfg("hours")),
+        area("Questions she asks (one per line)", cfg.questions, saveCfg("questions"), { style: "min-height:120px" })));
   }
 
   // =====================================================================================================

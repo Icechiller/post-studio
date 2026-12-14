@@ -79,6 +79,7 @@
   // ---------- data ----------
   let D = { contacts: [], loans: [], acts: [] }, LOADED = false, VIEW = { name: "list" }, LAST = "", SEARCH = "", KIND = "", SORT = "name";
   async function load() {
+    await flush(); // never reload over something typed but not yet saved
     const [contacts, loans, acts] = await Promise.all([
       q(sb.from("contacts").select("*").eq("user_id", UID).order("last_name")),
       q(sb.from("loans").select("*").eq("user_id", UID).order("created_at")),
@@ -92,7 +93,7 @@
   // Buttons switch off while their action runs, so a double tap can't do it twice.
   const act = (fn) => async (e) => { const b = e && e.currentTarget && e.currentTarget.tagName === "BUTTON" ? e.currentTarget : null;
     if (b) b.disabled = true;
-    try { await fn(e); } catch (err) { toast("Couldn't save: " + err.message, true); } finally { if (b) b.disabled = false; } };
+    try { await flush(); await fn(e); } catch (err) { toast("Couldn't save: " + err.message, true); } finally { if (b) b.disabled = false; } };
   const reload = async () => { await load(); draw(); };
   // Leaving a contact you added but never filled in removes it, so the list doesn't collect blanks.
   async function tidy(next) {
@@ -103,7 +104,7 @@
     try { await q(sb.from("contacts").delete().eq("user_id", UID).eq("id", c.id)); D.contacts = D.contacts.filter(x => x.id !== c.id); } catch {}
   }
   // Going deeper adds a step the phone's back button can undo; the on-screen back arrows don't add one.
-  const open = async (view, isBack) => { await tidy(view); VIEW = view;
+  const open = async (view, isBack) => { await flush(); await tidy(view); VIEW = view;
     try { history[isBack || view.name === "list" ? "replaceState" : "pushState"]({ crm: view }, ""); } catch {}
     draw(); };
   const compPct = () => SETTINGS.crm_comp_pct != null && Number.isFinite(Number(SETTINGS.crm_comp_pct)) ? Number(SETTINGS.crm_comp_pct) : 2.75;
@@ -146,17 +147,36 @@
       clearTimeout(control._t); if (msg && !bad && !stay) control._t = setTimeout(() => { note.textContent = ""; }, 1600); };
     return el("div", { className: "crm-f" }, el("label", { className: "f", textContent: text }), control, note);
   }
+  // A typed field saves itself three ways, because one is not enough on a phone: when you leave it, a moment after you
+  // stop typing, and (through flush) before any button acts or the screen changes. Phones often keep the keyboard up
+  // and the box "focused" when you tap a button, so "when you leave it" alone silently lost what was typed.
+  function selfSaving(i, { check, parse, onsave, after }) {
+    let dirty = false, owed = false, timer;
+    const commit = async (quiet) => {
+      clearTimeout(timer);
+      if (!dirty) { if (owed && quiet !== true) { owed = false; DIRTY.delete(commit); if (after && i.isConnected) await after(); } return; }
+      let v = i.value.trim(); const bad = check ? check(v) : "";
+      if (bad) { if (quiet !== true) i._say(bad, true); return; }           // stays unsaved until it's valid
+      dirty = false; DIRTY.delete(commit);
+      if (parse) { v = parse(v); if (typeof v === "string" && document.activeElement !== i) i.value = v; }
+      try { const r = await onsave(v); i._say(r && r.warn ? r.warn : "Saved", false, !!(r && r.warn)); }
+      catch (err) { dirty = true; DIRTY.add(commit); i._say("Couldn't save. Check your connection; it will try again.", true); timer = setTimeout(() => commit(true), 4000); return; }
+      // Follow-ups that may redraw the screen wait until you've left the box, so typing is never interrupted.
+      if (after) { if (quiet === true && document.activeElement === i) { owed = true; DIRTY.add(commit); } else { owed = false; if (i.isConnected) await after(); } }
+    };
+    i.addEventListener("input", () => { dirty = true; DIRTY.add(commit); i._say(""); clearTimeout(timer); timer = setTimeout(() => commit(true), 800); });
+    i.addEventListener("change", () => commit());
+    i.addEventListener("blur", async () => { await commit();
+      if (parse && !(check && check(i.value.trim()))) { const v = parse(i.value.trim()); if (typeof v === "string") i.value = v; } }); // tidy what's shown (capitals, lowercase email)
+    if (i.tagName === "INPUT") i.addEventListener("keydown", (e) => { if (e.key === "Enter") i.blur(); });
+    return i;
+  }
+  const DIRTY = new Set();
+  const flush = async () => { await Promise.allSettled([...DIRTY].map(c => c())); await Promise.allSettled([...SAVING]); };
   function field(text, value, onsave, f = F.text, after) {
     const shown = value == null ? "" : f === F.money ? money(value) : f.live ? f.live(String(value)) : String(value);
-    const i = el("input", { type: "text", value: shown, ...(f.props || {}),
-      oninput: () => { if (f.live) i.value = f.live(i.value); i._say(""); },
-      onchange: act(async () => {
-        let v = i.value.trim(); const bad = f.check ? f.check(v) : "";
-        if (bad) return i._say(bad, true);
-        if (f.parse) { v = f.parse(v); if (typeof v === "string") i.value = v; }
-        const r = await onsave(v); i._say(r && r.warn ? r.warn : "Saved", false, !!(r && r.warn)); if (after) await after();
-      }) });
-    return wrap(text, i);
+    const i = el("input", { type: "text", value: shown, ...(f.props || {}), oninput: () => { if (f.live) i.value = f.live(i.value); } });
+    const box = wrap(text, i); selfSaving(i, { check: f.check, parse: f.parse, onsave, after }); return box;
   }
   function choice(text, options, value, onsave, after) {
     const s = el("select", { onchange: act(async () => { await onsave(s.value); s._say("Saved"); if (after) await after(); }) }, options.map(([v, t]) => el("option", { value: v, textContent: t })));
@@ -183,7 +203,7 @@
     const side = el("aside", { className: "crm-side" },
       el("div", { className: "card" }, el("h2", { textContent: "Your numbers" }),
         el("div", { className: "crm-stats" },
-          tile(short(s.fundedVol), "Funded volume", `${plural(s.funded.length, "loan")} funded`),
+          tile(short(s.fundedVol), "Funded volume", s.funded.length ? `${plural(s.funded.length, "loan")} funded` : "counts loans in the Funded stage"),
           tile(short(s.pipeVol), "In the pipeline", plural(s.active.length, "active loan")),
           tile(short(s.earned), "Est. revenue earned", "on funded loans"),
           tile(short(s.projected), "Est. revenue coming", "if the pipeline funds"),
@@ -307,7 +327,7 @@
         if (!people.length) sourceRows.push(el("p", { className: "muted small", style: "margin:0", textContent: "Add your realtors and referral partners as contacts and you can credit them here." }));
       }
     }
-    const notes = el("textarea", { value: c.notes, style: "min-height:70px", onchange: act(async () => { await up("notes")(notes.value); notes._say("Saved"); }) });
+    const notes = el("textarea", { value: c.notes, style: "min-height:70px" });
 
     const box = el("div", { className: "crm-narrow" }, back("Pipeline", { name: "list" }), title, quick,
       el("div", { className: "card" }, el("h2", { textContent: "Details" }),
@@ -316,7 +336,7 @@
         two(field("Phone", c.phone, upCheck("phone"), F.phone, drawQuick), field("Email", c.email, upCheck("email"), F.email, drawQuick)),
         ui.role ? two(field(ui.company, c.company, up("company")), choice("What they do", [["", "Choose one"], ...ROLES.map(r => [r, r])], c.role, up("role")))
           : ui.company ? field(ui.company, c.company, up("company")) : null,
-        sourceRows, wrap("Notes", notes),
+        sourceRows, (() => { const box = wrap("Notes", notes); selfSaving(notes, { onsave: up("notes") }); return box; })(),
         el("p", { className: "muted small", style: "margin:12px 0 0", textContent: "Don't store Social Security numbers, dates of birth or account numbers here." })));
     if (ui.loans || loans.length) box.append(el("div", { className: "card", id: "crmLoans" }, el("h2", { textContent: "Loans" }),
       loans.length ? null : el("p", { className: "muted small", style: "margin:2px 0 0", textContent: "No loan yet." }),
@@ -515,7 +535,8 @@
   btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="7" rx="1.5"/></svg>Pipeline';
   $("#tabs").insertBefore(btn, $('#tabs button[data-tab="settings"]'));
   const hazel = mountHazel();
-  window.addEventListener("popstate", async (e) => { if (CURRENT !== "pipeline" || !LOADED) return; const view = (e.state && e.state.crm) || { name: "list" }; await tidy(view); VIEW = view; draw(); });
+  window.addEventListener("popstate", async (e) => { if (CURRENT !== "pipeline" || !LOADED) return; const view = (e.state && e.state.crm) || { name: "list" }; await flush(); await tidy(view); VIEW = view; draw(); });
+  for (const ev of ["pagehide", "visibilitychange"]) window.addEventListener(ev, () => { if (document.visibilityState !== "visible" || ev === "pagehide") flush(); });
   window.EXTRA_TABS = { ...(window.EXTRA_TABS || {}), pipeline: async () => {
     const root = $("#tab-pipeline");
     if (VIEW.name === "list") try { history.replaceState({ crm: VIEW }, ""); } catch {} // a reload can leave an old step behind; start clean
@@ -529,7 +550,7 @@
       else toast("Couldn't refresh your pipeline: " + e.message, true); } } };
   // What the Team tab (team.js) builds on: the same data, formats and self-saving fields as Pipeline.
   const kit = { STAGES, ACTIVE, KINDS, PURPOSES, TYPES, F, uuid, label, name, money, short, today, plusDays, daysSince, nice, niceTime, sum, plural,
-    wrap, field, choice, dateField, two, rowItem, smallBtn, act, save, contact, referred, refLine, loanLine,
+    wrap, field, choice, dateField, selfSaving, flush, two, rowItem, smallBtn, act, save, contact, referred, refLine, loanLine,
     data: () => D, loaded: () => LOADED, load, show: (view) => { VIEW = view; go("pipeline"); } };
   window.CRM = { kit, docsFor, followUps, upcoming, stats, schedule, hazelAnswer, reset: () => { LOADED = false; D = { contacts: [], loans: [], acts: [] }; VIEW = { name: "list" }; LAST = ""; } };
 })();
