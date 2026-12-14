@@ -346,12 +346,19 @@
       <input id="emailIn" type="text" inputmode="email" placeholder="you@example.com" autocomplete="email" autocapitalize="off">
       <label class="check"><input type="checkbox" id="agree"><span>I agree to the <button class="linkbtn openTerms">Terms & disclaimer</button>, and I understand I'm responsible for reviewing and approving everything that's posted.</span></label>
       <div class="row"><button class="btn primary" id="connect">Email me a sign-in link</button></div>
-      <p class="muted small" style="margin:12px 0 0">LendLoom is invite-only during the beta. No invite yet? <button class="linkbtn getStarted">Request access</button></p>
+      <p class="muted small" style="margin:12px 0 0">Signed in on another device? <button class="linkbtn" id="haveCode">Sign in with a code instead</button></p>
+      <p class="muted small" style="margin:8px 0 0">LendLoom is invite-only during the beta. No invite yet? <button class="linkbtn getStarted">Request access</button></p>
     </div>
     <div class="card hidden" id="sentCard">
-      <h2>Check your email</h2>
-      <p class="muted" style="margin:6px 0 0">We sent a sign-in link to <b id="sentTo"></b>. Tap it.</p>
-      <p class="muted" style="margin:10px 0 0">If the link opens LendLoom somewhere else (that happens when you use the home screen app), the page it opens shows a <b>6-digit code</b>. Come back here and type it in:</p>
+      <h2 id="sentTitle">Check your email</h2>
+      <div id="sentByEmail">
+        <p class="muted" style="margin:6px 0 0">We sent a sign-in link to <b id="sentTo"></b>. Tap it.</p>
+        <p class="muted" style="margin:10px 0 0">If the link opens LendLoom somewhere else (that happens when you use the home screen app), the page it opens shows a <b>6-digit code</b>. Come back here and type it in:</p>
+      </div>
+      <div id="sentByCode" class="hidden">
+        <p class="muted" style="margin:6px 0 0">Signing in as <b id="codeFor"></b>.</p>
+        <p class="muted" style="margin:10px 0 0">On a device where you're already signed in, open LendLoom, go to <b>Settings</b> and tap <b>Sign in on another device</b>. Type the 6-digit code it shows here:</p>
+      </div>
       <label class="f" for="codeIn">Sign-in code</label>
       <input type="text" id="codeIn" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code">
       <div class="row"><button class="btn primary" id="codeGo">Sign in</button></div>
@@ -576,6 +583,8 @@
     <div class="card">
       <h2>Account</h2>
       <p class="muted small" style="margin:2px 0 0">Signed in as <b id="repoName"></b></p>
+      <div class="row"><button class="btn soft" id="otherDevice">Sign in on another device</button></div>
+      <div id="otherDeviceCode"></div>
       <div class="row"><button class="btn soft" id="signout">Sign out of this device</button></div>
       <p class="small" style="margin:12px 0 0"><button class="linkbtn openTerms">Terms & disclaimer</button></p>
     </div>
@@ -625,7 +634,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-const VERSION = "2026-12-13.9"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-13.10"; // bump on every change so open copies know to refresh
 // Supabase project (Project Settings → API). The anon key is meant to be public: row-level security
 // in the database decides what each signed-in tester can see.
 const SUPABASE_URL = "https://tmapnsejpdqgunacuykp.supabase.co";
@@ -826,16 +835,17 @@ async function loadPreviews() {
 }
 // Arrived through the emailed link: this browser is signed in, but a home-screen app (or another browser) is not.
 // Show a short code that signs that one in too.
-async function showLoginCode() {
+async function showLoginCode(into) {
   try {
     const { data, error } = await sb.functions.invoke("login-code", { body: { action: "create" } });
-    if (error || !data || !data.code) return;
+    if (error || !data || !data.code) { if (into) toast("Couldn't make a code. Check your connection and try again.", true); return; }
+    $$("#loginCode").forEach(x => x.remove());
     const close = el("button", { className: "linkbtn", textContent: "Dismiss", onclick: () => box.remove() });
-    const box = el("div", { className: "card", id: "loginCode", style: "border:2px solid var(--accent)" }, el("h2", { textContent: "You're signed in here" }),
-      el("p", { className: "muted", style: "margin:6px 0 10px", textContent: "Use LendLoom from your home screen? Go back to it and type this code to sign in there too:" }),
+    const box = el("div", { className: "card", id: "loginCode", style: "border:2px solid var(--accent)" + (into ? ";margin-top:14px" : "") }, el("h2", { textContent: into ? "Your sign-in code" : "You're signed in here" }),
+      el("p", { className: "muted", style: "margin:6px 0 10px", textContent: into ? "On the other device (or your home screen app), choose \"Sign in with a code instead\" and type:" : "Use LendLoom from your home screen? Go back to it and type this code to sign in there too:" }),
       el("div", { id: "loginCodeNum", style: "font-size:34px;font-weight:800;letter-spacing:6px", textContent: data.code.slice(0, 3) + " " + data.code.slice(3) }),
-      el("p", { className: "muted small", style: "margin:10px 0 0" }, `Good for ${data.minutes} minutes, one use. `, close));
-    $("#tab-home").prepend(box); window.scrollTo(0, 0);
+      el("p", { className: "muted small", style: "margin:10px 0 0" }, `Good for ${data.minutes} minutes, one use. Only share it with yourself. `, close));
+    if (into) into.replaceChildren(box); else { $("#tab-home").prepend(box); window.scrollTo(0, 0); }
   } catch {}
 }
 async function connect(user) {
@@ -861,15 +871,16 @@ $("#connect").onclick = async (e) => {
   e.target.disabled = true;
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.href.split("#")[0] } });
   e.target.disabled = false;
+  if (error && /rate limit|too many|security purposes/i.test(error.message)) return toast("Too many sign-in emails in the last hour, so no more can be sent for a while. If you're signed in on another device, tap \"Sign in with a code instead\". Otherwise try again in about an hour.", true);
   if (error) return toast(/signups? not allowed|not found/i.test(error.message) ? "No active invite for that email. If you were invited, open the invite email and tap Accept first. Otherwise tap Request access below." : "Couldn't send the link: " + error.message, true);
-  $("#sentTo").textContent = email; $("#signinCard").classList.add("hidden"); $("#sentCard").classList.remove("hidden");
+  codeScreen(email, false);
 };
 // Sign in by code (or by pasting the emailed link). A link tapped in an email opens in a different browser than a
 // home-screen app or an in-app mail browser uses, so the link alone left those people signed out in a loop.
 $("#codeGo").onclick = async (e) => {
   const raw = $("#codeIn").value.trim(), email = store.get("ll_email") || $("#sentTo").textContent, link = raw.match(/[?&]token(?:_hash)?=([^&\s#]+)/);
   const digits = raw.replace(/\D/g, "");
-  if (!link && digits.length !== 6) return toast("Enter the 6-digit code shown on the page the link opened.", true);
+  if (!link && digits.length !== 6) return toast("Enter the 6-digit code.", true);
   e.target.disabled = true;
   try {
     let hash = link && decodeURIComponent(link[1]), type = ((raw.match(/[?&]type=([a-z_]+)/) || [])[1]) || "magiclink";
@@ -885,10 +896,20 @@ $("#codeGo").onclick = async (e) => {
   e.target.disabled = false;
 };
 $("#codeIn").onkeydown = (e) => { if (e.key === "Enter") $("#codeGo").click(); };
+const codeScreen = (email, byCode) => { $("#sentTo").textContent = $("#codeFor").textContent = email; $("#sentTitle").textContent = byCode ? "Enter your code" : "Check your email";
+  $("#sentByEmail").classList.toggle("hidden", byCode); $("#sentByCode").classList.toggle("hidden", !byCode); $("#signinCard").classList.add("hidden"); $("#sentCard").classList.remove("hidden"); if (byCode) $("#codeIn").focus(); };
+$("#haveCode").onclick = () => {
+  if (!sb) return toast("LendLoom isn't set up yet. Sign-in opens soon.", true);
+  if (!$("#agree").checked) return toast("Please read and agree to the Terms & disclaimer first.", true);
+  const email = $("#emailIn").value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast("Enter your email address first.", true);
+  store.set("ps_terms", TERMS_VERSION); store.set("ll_email", email); codeScreen(email, true);
+};
+$("#otherDevice").onclick = async (e) => { e.target.disabled = true; await showLoginCode($("#otherDeviceCode")); e.target.disabled = false; };
 $("#tryAgain").onclick = showSetup;
 $("#signout").onclick = async () => {
   if (!confirm("Sign out of LendLoom on this device?")) return;
-  await sb.auth.signOut(); USER = UID = null; document.body.dataset.tab = ""; if (window.CRM) CRM.reset(); if (window.TEAM) TEAM.reset(); POSTS.clear(); IMGS.clear(); showLanding();
+  await sb.auth.signOut(); USER = UID = null; $$("#loginCode").forEach(x => x.remove()); document.body.dataset.tab = ""; if (window.CRM) CRM.reset(); if (window.TEAM) TEAM.reset(); POSTS.clear(); IMGS.clear(); showLanding();
 };
 
 // ---------- home ----------
