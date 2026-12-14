@@ -350,7 +350,12 @@
     </div>
     <div class="card hidden" id="sentCard">
       <h2>Check your email</h2>
-      <p class="muted" style="margin:6px 0 0">We sent a sign-in link to <b id="sentTo"></b>. Open it on this device and you'll land right back here, signed in.</p>
+      <p class="muted" style="margin:6px 0 0">We sent a sign-in email to <b id="sentTo"></b>.</p>
+      <label class="f" for="codeIn">Enter the code from that email</label>
+      <input type="text" id="codeIn" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code">
+      <div class="row"><button class="btn primary" id="codeGo">Sign in</button></div>
+      <p class="muted small" style="margin:12px 0 0">The code signs you in right here, so it works when you open LendLoom from your home screen. The link in the email works too, but only in the browser it opens in.</p>
+      <p class="muted small" style="margin:8px 0 0">No code in the email? Press and hold the sign-in link, choose Copy, and paste it in the box above.</p>
       <p class="muted small" style="margin:12px 0 0">Nothing after a minute? Check spam, or <button class="linkbtn" id="tryAgain">try again</button>.</p>
     </div>
   </section>
@@ -621,7 +626,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-const VERSION = "2026-12-13.7"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-13.8"; // bump on every change so open copies know to refresh
 // Supabase project (Project Settings → API). The anon key is meant to be public: row-level security
 // in the database decides what each signed-in tester can see.
 const SUPABASE_URL = "https://tmapnsejpdqgunacuykp.supabase.co";
@@ -843,6 +848,20 @@ $("#connect").onclick = async (e) => {
   if (error) return toast(/signups? not allowed|not found/i.test(error.message) ? "No active invite for that email. If you were invited, open the invite email and tap Accept first. Otherwise tap Request access below." : "Couldn't send the link: " + error.message, true);
   $("#sentTo").textContent = email; $("#signinCard").classList.add("hidden"); $("#sentCard").classList.remove("hidden");
 };
+// Sign in by code (or by pasting the emailed link). A link tapped in an email opens in a different browser than a
+// home-screen app or an in-app mail browser uses, so the link alone left those people signed out in a loop.
+$("#codeGo").onclick = async (e) => {
+  const raw = $("#codeIn").value.trim(), email = store.get("ll_email") || $("#sentTo").textContent, link = raw.match(/[?&]token(?:_hash)?=([^&\s#]+)/);
+  const digits = raw.replace(/\D/g, "");
+  if (!link && (digits.length < 6 || digits.length > 10)) return toast("Enter the 6-digit code from the email.", true);
+  e.target.disabled = true;
+  const type = ((raw.match(/[?&]type=([a-z_]+)/) || [])[1]) || "magiclink";
+  const { error } = link ? await sb.auth.verifyOtp({ token_hash: decodeURIComponent(link[1]), type }) : await sb.auth.verifyOtp({ email, token: digits, type: "email" });
+  e.target.disabled = false;
+  if (error) return toast(link ? "That link has expired or was already used. Tap try again for a new email." : "That code didn't work. Codes expire and only the newest one counts. Tap try again for a new email.", true);
+  $("#codeIn").value = "";
+};
+$("#codeIn").onkeydown = (e) => { if (e.key === "Enter") $("#codeGo").click(); };
 $("#tryAgain").onclick = showSetup;
 $("#signout").onclick = async () => {
   if (!confirm("Sign out of LendLoom on this device?")) return;
