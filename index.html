@@ -350,12 +350,11 @@
     </div>
     <div class="card hidden" id="sentCard">
       <h2>Check your email</h2>
-      <p class="muted" style="margin:6px 0 0">We sent a sign-in email to <b id="sentTo"></b>.</p>
-      <label class="f" for="codeIn">Enter the code from that email</label>
+      <p class="muted" style="margin:6px 0 0">We sent a sign-in link to <b id="sentTo"></b>. Tap it.</p>
+      <p class="muted" style="margin:10px 0 0">If the link opens LendLoom somewhere else (that happens when you use the home screen app), the page it opens shows a <b>6-digit code</b>. Come back here and type it in:</p>
+      <label class="f" for="codeIn">Sign-in code</label>
       <input type="text" id="codeIn" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code">
       <div class="row"><button class="btn primary" id="codeGo">Sign in</button></div>
-      <p class="muted small" style="margin:12px 0 0">The code signs you in right here, so it works when you open LendLoom from your home screen. The link in the email works too, but only in the browser it opens in.</p>
-      <p class="muted small" style="margin:8px 0 0">No code in the email? Press and hold the sign-in link, choose Copy, and paste it in the box above.</p>
       <p class="muted small" style="margin:12px 0 0">Nothing after a minute? Check spam, or <button class="linkbtn" id="tryAgain">try again</button>.</p>
     </div>
   </section>
@@ -626,7 +625,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-const VERSION = "2026-12-13.8"; // bump on every change so open copies know to refresh
+const VERSION = "2026-12-13.9"; // bump on every change so open copies know to refresh
 // Supabase project (Project Settings → API). The anon key is meant to be public: row-level security
 // in the database decides what each signed-in tester can see.
 const SUPABASE_URL = "https://tmapnsejpdqgunacuykp.supabase.co";
@@ -641,6 +640,8 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
 const CONFIGURED = /^https:\/\//.test(SUPABASE_URL) && window.supabase;
+const CAME_BY_LINK = /access_token=|[?&#]code=|token_hash=/.test(location.hash + location.search); // read before the sign-in library cleans the address
+const STANDALONE = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
 const sb = CONFIGURED ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, detectSessionInUrl: true } }) : null;
 let USER = null, UID = null;
 let SETTINGS = { post_hour: 9, timezone: "America/New_York", auto_publish: false, ai_drafts: false, plan: "free" };
@@ -823,6 +824,20 @@ async function loadPreviews() {
   if (CRM_ON && window.CRM && !window.TEAM) await add("team.js"); // Archie, Wren, Remy and Tally build on the Pipeline's data
   for (const t of ["pipeline", "team"]) { const b = $(`#tabs button[data-tab="${t}"]`); if (b) b.classList.toggle("hidden", !CRM_ON); }
 }
+// Arrived through the emailed link: this browser is signed in, but a home-screen app (or another browser) is not.
+// Show a short code that signs that one in too.
+async function showLoginCode() {
+  try {
+    const { data, error } = await sb.functions.invoke("login-code", { body: { action: "create" } });
+    if (error || !data || !data.code) return;
+    const close = el("button", { className: "linkbtn", textContent: "Dismiss", onclick: () => box.remove() });
+    const box = el("div", { className: "card", id: "loginCode", style: "border:2px solid var(--accent)" }, el("h2", { textContent: "You're signed in here" }),
+      el("p", { className: "muted", style: "margin:6px 0 10px", textContent: "Use LendLoom from your home screen? Go back to it and type this code to sign in there too:" }),
+      el("div", { id: "loginCodeNum", style: "font-size:34px;font-weight:800;letter-spacing:6px", textContent: data.code.slice(0, 3) + " " + data.code.slice(3) }),
+      el("p", { className: "muted small", style: "margin:10px 0 0" }, `Good for ${data.minutes} minutes, one use. `, close));
+    $("#tab-home").prepend(box); window.scrollTo(0, 0);
+  } catch {}
+}
 async function connect(user) {
   USER = user; UID = user.id;
   try {
@@ -830,6 +845,7 @@ async function connect(user) {
     document.querySelector("main").style.maxWidth = "";
     $("#repoName").textContent = user.email || "";
     await Promise.all([loadSettings(), loadQueue(), loadDirs()]);
+    if (CAME_BY_LINK && !STANDALONE) showLoginCode();
     await loadPreviews();
     go("home");
     igReturn();
@@ -853,13 +869,20 @@ $("#connect").onclick = async (e) => {
 $("#codeGo").onclick = async (e) => {
   const raw = $("#codeIn").value.trim(), email = store.get("ll_email") || $("#sentTo").textContent, link = raw.match(/[?&]token(?:_hash)?=([^&\s#]+)/);
   const digits = raw.replace(/\D/g, "");
-  if (!link && (digits.length < 6 || digits.length > 10)) return toast("Enter the 6-digit code from the email.", true);
+  if (!link && digits.length !== 6) return toast("Enter the 6-digit code shown on the page the link opened.", true);
   e.target.disabled = true;
-  const type = ((raw.match(/[?&]type=([a-z_]+)/) || [])[1]) || "magiclink";
-  const { error } = link ? await sb.auth.verifyOtp({ token_hash: decodeURIComponent(link[1]), type }) : await sb.auth.verifyOtp({ email, token: digits, type: "email" });
+  try {
+    let hash = link && decodeURIComponent(link[1]), type = ((raw.match(/[?&]type=([a-z_]+)/) || [])[1]) || "magiclink";
+    if (!link) {
+      const { data, error } = await sb.functions.invoke("login-code", { body: { action: "redeem", email, code: digits } });
+      if (error) { let m = "Couldn't check the code. Check your connection and try again."; try { m = (await error.context.json()).error || m; } catch {} throw new Error(m); }
+      hash = data.token_hash; type = data.type;
+    }
+    const { error } = await sb.auth.verifyOtp({ token_hash: hash, type });
+    if (error) throw new Error(link ? "That link has expired or was already used. Tap try again for a new email." : "Couldn't sign you in. Tap try again for a new email.");
+    $("#codeIn").value = "";
+  } catch (err) { toast(err.message, true); }
   e.target.disabled = false;
-  if (error) return toast(link ? "That link has expired or was already used. Tap try again for a new email." : "That code didn't work. Codes expire and only the newest one counts. Tap try again for a new email.", true);
-  $("#codeIn").value = "";
 };
 $("#codeIn").onkeydown = (e) => { if (e.key === "Enter") $("#codeGo").click(); };
 $("#tryAgain").onclick = showSetup;
